@@ -2,6 +2,42 @@
  * OtoEksper AI — Popup Controller (Karşılaştırma, 2026 MTV Hesaplayıcı, Ayarlar)
  */
 
+let currentLang = window.OtoEksperI18n.detectBrowserLang();
+
+function applyPopupLanguage(langPref) {
+  currentLang = window.OtoEksperI18n.resolveLang(langPref);
+  const t = window.OtoEksperI18n.getStrings(currentLang);
+  document.documentElement.lang = currentLang;
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('pop-sub', t.popSub);
+  setTxt('tab-btn-compare', t.popTabCompare);
+  setTxt('tab-btn-mtv', t.popTabMtv);
+  setTxt('tab-btn-settings', t.popTabSettings);
+  setTxt('lbl-saved-list', t.popSavedListings);
+  setTxt('lbl-sorted-hint', t.popSortedByScore);
+  setTxt('lbl-mtv-year', t.popMtvYear);
+  setTxt('lbl-mtv-fuel', t.popMtvFuel);
+  setTxt('opt-fuel-ice', t.popMtvFuelIce);
+  setTxt('opt-fuel-ev', t.popMtvFuelEv);
+  setTxt('lbl-mtv-cc', t.popMtvCc);
+  setTxt('lbl-mtv-six', t.popMtvSixLabel);
+  setTxt('lbl-mtv-ann', t.popMtvAnnualLabel);
+  setTxt('lbl-set-lang', t.lblLanguage);
+  setTxt('opt-lang-auto', t.optLangAuto);
+  setTxt('lbl-set-provider', t.lblProvider);
+  setTxt('lbl-set-theme', t.lblTheme);
+  setTxt('opt-theme-dark', t.optDark);
+  setTxt('opt-theme-light', t.optLight);
+  setTxt('lbl-set-km', t.lblAnnualKm);
+  setTxt('lbl-set-autoopen', t.chkAutoOpen);
+  setTxt('btn-save-settings', t.popSaveBtn);
+  setTxt('btn-open-onboarding', t.popOpenOnbBtn);
+  setTxt('pop-bug-link', t.footerBug);
+  const priv = document.getElementById('pop-privacy');
+  if (priv) priv.innerHTML = t.popPrivacy;
+}
+
 function sendMsg(payload) {
   return new Promise(resolve => {
     chrome.runtime.sendMessage(payload, resp => resolve(resp || { ok: false }));
@@ -37,13 +73,9 @@ async function loadComparisons() {
   document.getElementById('compare-count').textContent = String(list.length);
   const container = document.getElementById('compare-list');
 
+  const t = window.OtoEksperI18n.getStrings(currentLang);
   if (!list.length) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <strong>Henüz kaydedilen ilan yok.</strong><br/>
-        Sahibinden.com veya Arabam.com'da bir araç ilanına girin, açılan <strong>OtoEksper AI</strong> panelinden <em>"Karşılaştırmaya Ekle"</em> butonuna tıklayın.
-      </div>
-    `;
+    container.innerHTML = `<div class="empty-state">${t.popEmptyCompare}</div>`;
     return;
   }
 
@@ -58,12 +90,12 @@ async function loadComparisons() {
         <div class="compare-meta">
           <span>💰 ${fmtTL(item.priceTL)}</span>
           <span>🛣️ ${item.km ? Math.round(item.km).toLocaleString('tr-TR') + ' km' : '—'}</span>
-          <span>🏛️ 6 Ay MTV: ${fmtTL(item.sixMonthMtvTL)}</span>
+          <span>🏛️ ${t.sixMonthMtvShort}: ${fmtTL(item.sixMonthMtvTL)}</span>
         </div>
       </div>
       <div class="compare-actions">
-        <a class="mini-btn" href="${esc(item.url)}" target="_blank" rel="noopener">Aç ↗</a>
-        <button class="mini-btn del" data-del="${esc(item.id)}">Sil</button>
+        <a class="mini-btn" href="${esc(item.url)}" target="_blank" rel="noopener">${t.popOpenBtn}</a>
+        <button class="mini-btn del" data-del="${esc(item.id)}">${t.popDelBtn}</button>
       </div>
     </div>
   `).join('');
@@ -129,6 +161,8 @@ async function loadSettings() {
   if (!resp.ok || !resp.settings) return;
   const s = resp.settings;
 
+  document.getElementById('set-lang').value = s.language || 'auto';
+  applyPopupLanguage(s.language || 'auto');
   document.getElementById('set-provider').value = s.aiProvider || 'gemini';
   document.getElementById('set-gemini-key').value = s.geminiApiKey || '';
   document.getElementById('set-gemini-model').value = s.geminiModel || 'gemini-3.5-flash-lite';
@@ -142,6 +176,7 @@ async function loadSettings() {
   document.getElementById('set-autoopen').checked = s.autoOpenPanel !== false;
   toggleProviderFields();
 
+  const t = window.OtoEksperI18n.getStrings(currentLang);
   const activeKey = s.aiProvider === 'openai'
     ? s.openaiApiKey
     : s.aiProvider === 'groq'
@@ -149,9 +184,15 @@ async function loadSettings() {
       : s.geminiApiKey;
   const hasKey = Boolean(activeKey?.trim());
   const badge = document.getElementById('api-status-badge');
-  badge.textContent = hasKey ? 'AI Aktif' : 'Anahtar Gerekli';
+  badge.textContent = hasKey ? t.popBadgeActive : t.popBadgeNeedKey;
   badge.classList.toggle('active', hasKey);
+  loadComparisons();
 }
+
+document.getElementById('set-lang').addEventListener('change', (e) => {
+  applyPopupLanguage(e.target.value);
+  loadComparisons();
+});
 
 document.getElementById('set-theme').addEventListener('change', (e) => {
   document.body.classList.toggle('theme-light', e.target.value === 'light');
@@ -163,6 +204,7 @@ document.getElementById('btn-open-onboarding').addEventListener('click', () => {
 
 document.getElementById('btn-save-settings').addEventListener('click', async () => {
   const settings = {
+    language: document.getElementById('set-lang').value || 'auto',
     aiProvider: document.getElementById('set-provider').value,
     geminiApiKey: document.getElementById('set-gemini-key').value.trim(),
     geminiModel: document.getElementById('set-gemini-model').value,
@@ -176,12 +218,13 @@ document.getElementById('btn-save-settings').addEventListener('click', async () 
   };
   const resp = await sendMsg({ type: 'SAVE_SETTINGS', settings });
   const msg = document.getElementById('save-msg');
+  const t = window.OtoEksperI18n.getStrings(window.OtoEksperI18n.resolveLang(settings.language));
   if (resp.ok) {
-    msg.textContent = '✅ Ayarlar kaydedildi! Açık ilanı yenileyerek kullanabilirsiniz.';
+    msg.textContent = t.popSavedNotice;
     loadSettings();
     setTimeout(() => { msg.textContent = ''; }, 3000);
   } else {
-    msg.textContent = '⚠️ Kaydedilemedi.';
+    msg.textContent = '⚠️ Error';
   }
 });
 

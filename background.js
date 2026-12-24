@@ -16,11 +16,22 @@ const DEFAULT_SETTINGS = {
   openaiApiKey: '',
   openaiModel: 'gpt-4o-mini',
   theme: 'dark',
+  language: 'auto',
   onboardingCompleted: false,
   autoOpenPanel: true,
   panelSide: 'right',
   annualKm: 15000
 };
+
+function resolveLanguage(pref) {
+  if (pref === 'tr' || pref === 'en') return pref;
+  try {
+    const ui = (chrome.i18n?.getUILanguage?.() || 'tr').toLowerCase();
+    return ui.startsWith('tr') ? 'tr' : 'en';
+  } catch (_) {
+    return 'tr';
+  }
+}
 
 // Eklenti ilk kez kurulduğunda başlangıç/kurulum ekranını otomatik aç
 chrome.runtime.onInstalled.addListener((details) => {
@@ -166,6 +177,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               autoOpenPanel: settings.autoOpenPanel !== false,
               panelSide: settings.panelSide || 'right',
               theme: settings.theme || 'dark',
+              language: settings.language || 'auto',
+              resolvedLang: resolveLanguage(settings.language),
               hasApiKey,
               aiProvider: settings.aiProvider
             }
@@ -178,7 +191,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           const marketCache = await getMarketCache();
           const emsalStats = findMatchingEmsals(message.listing, marketCache);
           const baseContext = analyzeListingLocally(message.listing, settings, emsalStats);
-          const report = await runAiAnalysis(message.listing, baseContext, settings);
+          const lang = resolveLanguage(settings.language);
+          const report = await runAiAnalysis(message.listing, baseContext, { ...settings, resolvedLang: lang });
           sendResponse({ ok: true, report });
           break;
         }

@@ -17,6 +17,7 @@
     open: true,
     panelSide: 'right',
     theme: 'dark',
+    lang: window.OtoEksperI18n.detectBrowserLang(),
     activeTab: 'overview',
     showSettings: false,
     fullSettings: null,
@@ -116,11 +117,12 @@
       toast.className = 'oe-toast';
       root.getElementById('oe-root').appendChild(toast);
     }
+    const t = window.OtoEksperI18n.getStrings(state.lang);
     toast.style.opacity = '1';
     const dealsSummary = hotCount > 0 || goodCount > 0
-      ? ` • ${hotCount > 0 ? `<strong>${hotCount} Fırsat 🔥</strong>` : ''}${hotCount > 0 && goodCount > 0 ? ', ' : ''}${goodCount > 0 ? `<strong>${goodCount} Uygun ✅</strong>` : ''}`
+      ? ` • ${hotCount > 0 ? `<strong>${hotCount} ${t.toastHotWord}</strong>` : ''}${hotCount > 0 && goodCount > 0 ? ', ' : ''}${goodCount > 0 ? `<strong>${goodCount} ${t.toastGoodWord}</strong>` : ''}`
       : '';
-    toast.innerHTML = `<span>🚗</span><span>OtoEksper: <strong>${count} ilan</strong> tarandı${dealsSummary} <span style="opacity:0.7;">(Hafıza: ${total})</span></span>`;
+    toast.innerHTML = `<span>🚗</span><span>${t.toastScanned(count, dealsSummary, total)}</span>`;
     clearTimeout(toast._timer);
     toast._timer = setTimeout(() => {
       toast.style.opacity = '0';
@@ -177,6 +179,7 @@
     const score = state.report?.overallScore;
     const color = state.report?.verdict?.color || '#10b981';
     const mtv6 = window.OtoEksperTemplate.fmtTL(state.report?.mtv?.sixMonthTL || state.mtv?.sixMonthTL);
+    const t = window.OtoEksperI18n.getStrings(state.lang);
 
     fab.classList.toggle('side-left', state.panelSide === 'left');
     fab.innerHTML = state.report
@@ -184,14 +187,14 @@
         <span class="oe-fab-score" style="background:${color};">${score}</span>
         <span class="oe-fab-text">
           <span class="oe-fab-title">OtoEksper AI • ${state.report.verdict?.emoji || '🚗'} ${score}/100</span>
-          <span class="oe-fab-sub">6 Ay MTV: ${mtv6} • Paneli Aç</span>
+          <span class="oe-fab-sub">${t.sixMonthMtvShort}: ${mtv6} • ${t.openPanel}</span>
         </span>
       `
       : `
         <span class="oe-fab-score" style="background:#34d399;">AI</span>
         <span class="oe-fab-text">
           <span class="oe-fab-title">OtoEksper AI</span>
-          <span class="oe-fab-sub">${state.loadingAi ? 'AI analiz ediyor...' : `6 Ay MTV: ${mtv6} • Paneli Aç`}</span>
+          <span class="oe-fab-sub">${state.loadingAi ? t.aiAnalyzingShort : `${t.sixMonthMtvShort}: ${mtv6} • ${t.openPanel}`}</span>
         </span>
       `;
     fab.style.display = state.open ? 'none' : 'flex';
@@ -254,6 +257,7 @@
     if (saveSettingsBtn) {
       saveSettingsBtn.onclick = async () => {
         const nextSettings = {
+          language: root.getElementById('oe-set-lang')?.value || 'auto',
           aiProvider: root.getElementById('oe-set-provider')?.value || 'gemini',
           geminiApiKey: (root.getElementById('oe-set-gemini-key')?.value || '').trim(),
           geminiModel: root.getElementById('oe-set-gemini-model')?.value || 'gemini-3.5-flash-lite',
@@ -269,6 +273,7 @@
         const resp = await sendRuntimeMessage({ type: 'SAVE_SETTINGS', settings: nextSettings });
         if (resp.ok && resp.settings) {
           state.fullSettings = resp.settings;
+          state.lang = window.OtoEksperI18n.resolveLang(resp.settings.language);
           state.theme = resp.settings.theme || 'dark';
           state.panelSide = resp.settings.panelSide || 'right';
           const activeKey = resp.settings.aiProvider === 'openai'
@@ -277,7 +282,7 @@
               ? resp.settings.groqApiKey
               : resp.settings.geminiApiKey;
           state.hasApiKey = Boolean(activeKey?.trim());
-          state.settingsSaveMsg = '✅ Ayarlar kaydedildi!';
+          state.settingsSaveMsg = window.OtoEksperI18n.getStrings(state.lang).savedOk;
           if (state.hasApiKey) {
             state.showSettings = false;
             triggerAiResearch();
@@ -439,14 +444,15 @@
     lastHarvestedUrl = currentUrl;
     const items = entries.map(e => e.item);
 
-    // Kullanıcının tema tercihini çek
+    // Kullanıcının tema ve dil tercihini çek
     const setResp = await sendRuntimeMessage({ type: 'GET_SETTINGS' });
-    if (setResp.ok && setResp.settings?.theme) {
-      state.theme = setResp.settings.theme;
+    if (setResp.ok && setResp.settings) {
+      if (setResp.settings.theme) state.theme = setResp.settings.theme;
+      state.lang = window.OtoEksperI18n.resolveLang(setResp.settings.language);
     }
 
     // Fırsat / Uygun / Piyasa / Pahalı rozetlerini satırlara yapıştır
-    const evaluations = window.OtoEksperExtractors.evaluateSearchDeals(items);
+    const evaluations = window.OtoEksperExtractors.evaluateSearchDeals(items, 2026, state.lang);
     const { hotCount, goodCount } = injectSearchDealBadges(entries, evaluations);
 
     const resp = await sendRuntimeMessage({ type: 'RECORD_SEARCH_RESULTS', items });
@@ -490,6 +496,7 @@
       state.hasApiKey = Boolean(resp.settings?.hasApiKey);
       state.panelSide = resp.settings?.panelSide || 'right';
       state.theme = resp.settings?.theme || 'dark';
+      state.lang = resp.settings?.resolvedLang || window.OtoEksperI18n.resolveLang(resp.settings?.language);
       if (!force) {
         state.open = resp.settings?.autoOpenPanel !== false;
       }

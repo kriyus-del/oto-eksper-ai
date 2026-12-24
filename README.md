@@ -1,9 +1,12 @@
+<p align="right"><strong>🇹🇷 Türkçe</strong> | <a href="README.en.md">🇬🇧 English</a></p>
+
 # OtoEksper AI — Yapay Zeka Araç İlan Analizörü
 
 Türkiye'deki popüler araç ilan siteleri için geliştirilmiş; ilan bilgilerini otomatik okuyan, **2026 resmi GİB 6 aylık MTV** hesabını yapan, aracın **sıfır fiyatını ve kronik sorunlarını yapay zeka ile araştıran**, **100 üzerinden 6 kategoride puanlayan** ve arama sonuçlarında **otomatik fırsat rozetleri** gösteren bağımsız Chrome / Edge (Manifest V3) eklentisi.
 
 ## Özellikler
-- **3 Adımlı İlk Kurulum Sihirbazı:** Eklenti ilk kez kurulduğunda otomatik açılır; **🌙 Siyah Mod / ☀️ Beyaz Mod**, AI sağlayıcısı (**Gemini**, kartsız ücretsiz **Groq**, **OpenAI**) ve API anahtarı kolayca seçilir.
+- **Otomatik Tarayıcı Dili & 🇹🇷 Türkçe / 🇬🇧 İngilizce Desteği:** Tarayıcınızın diline göre otomatik Türkçe veya İngilizce açılır; başlangıç ekranı ve Ayarlar'dan tek tıkla değiştirilebilir (AI raporları da seçilen dilde üretilir).
+- **3 Adımlı İlk Kurulum Sihirbazı:** Eklenti ilk kez kurulduğunda otomatik açılır; **Dil**, **🌙 Siyah Mod / ☀️ Beyaz Mod**, AI sağlayıcısı (**Gemini**, kartsız ücretsiz **Groq**, **OpenAI**) ve API anahtarı kolayca seçilir.
 - **Otomatik İlan Okuma:** Desteklenen araç ilan sitelerindeki ilan detay sayfalarında başlık, açıklama, fiyat, km, yıl, marka/seri/model, yakıt, vites, motor hacmi, motor gücü ve boya/değişen bilgilerini otomatik okur.
 - **Arama Sonuçlarında Otomatik Fırsat Rozeti:** Arama listesinde gezerken her ilanı kendi model yılı grubundaki (±1/±2 yaş) benzer ilanların medyan fiyatıyla kıyaslayıp `🔥 Fırsat`, `✅ Uygun`, `⚖️ Piyasa`, `⬆️ Pahalı` ve `✨ Düşük KM / ⚠️ Yüksek KM` rozetlerini gösterir.
 - **Pasif Emsal Hafızası (`🔁 Emsal (Beta)`) & Alternatif Araçlar:** Gezdiğiniz ilanları yerel hafızaya alıp gerçek emsallerle ortalama/medyan fiyat kıyaslaması yapar ve aynı bütçeye alınabilecek en mantıklı **3 alternatif aracı** önerir.

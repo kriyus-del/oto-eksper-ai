@@ -11,6 +11,7 @@ import { parseJsonFromModelText } from '../lib/aiService.js';
 import { findMatchingEmsals, buildLocalAlternatives } from '../lib/emsal.js';
 
 const require = createRequire(import.meta.url);
+const i18n = require('../lib/i18n.js');
 const extractors = require('../content/extractors.js');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -162,6 +163,19 @@ assert.equal(evals[0].kmBadge.label, '✨ Düşük KM', 'Düşük KM rozeti çı
 assert.equal(evals[1].priceBadge.tier, 'fair', 'Medyana yakın ilan Piyasa rozeti almalı');
 assert.equal(evals[3].priceBadge.tier, 'overpriced', 'Pahalı ilan kırmızı Pahalı rozeti almalı');
 assert.equal(evals[3].kmBadge.label, '⚠️ Yüksek KM', '260.000 km Yüksek KM rozeti almalı');
-console.log('✅ 7. Arama sonuçları fırsat & KM rozeti hesaplaması doğrulandı.');
+const evalsEn = extractors.evaluateSearchDeals(searchRows, 2026, 'en');
+assert.ok(evalsEn[0].priceBadge.label.includes('Great Deal'), 'İngilizce fırsat rozeti Great Deal olmalı');
+assert.equal(evalsEn[0].kmBadge.label, '✨ Low KM', 'İngilizce düşük KM rozeti Low KM olmalı');
+console.log('✅ 7. Arama sonuçları fırsat & KM rozeti (TR/EN) hesaplaması doğrulandı.');
+
+// 8. Çoklu Dil (TR / EN) Sözlük Bütünlüğü Testi
+const trKeys = Object.keys(i18n.STRINGS.tr);
+const enKeys = Object.keys(i18n.STRINGS.en);
+for (const k of trKeys) {
+  assert.ok(k in i18n.STRINGS.en, `İngilizce sözlükte eksik anahtar: ${k}`);
+}
+assert.equal(i18n.resolveLang('en'), 'en');
+assert.equal(i18n.resolveLang('tr'), 'tr');
+console.log(`✅ 8. Çoklu dil sözlüğü doğrulandı (${trKeys.length} TR / ${enKeys.length} EN anahtar tam eşleşiyor).`);
 
 console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');

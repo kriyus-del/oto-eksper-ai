@@ -1,5 +1,14 @@
 # Değişiklik Notları (Changelog)
 
+## v1.2.0 (24 Aralık 2026)
+### Yeni Özellikler
+- **🇹🇷 Türkçe / 🇬🇧 İngilizce Çift Dil Desteği:** Tarayıcı dilini otomatik algılar (Türkçe tarayıcıda Türkçe, diğer dillerde İngilizce açılır).
+- **Başlangıç Ekranında & Ayarlarda Dil Seçimi:** İlk kurulum sihirbazında ve Ayarlar ekranında anlık dil değiştirme eklendi.
+- **İngilizce AI Analizleri & Arama Rozetleri:** İngilizce seçiliyse Gemini/Groq/OpenAI tüm raporu İngilizce üretir; arama listesi fırsat rozetleri de İngilizceye döner (`🔥 Great Deal`, `✅ Good`, `⚖️ Market`, `✨ Low KM`).
+- **İngilizce Dokümantasyon (`README.en.md`):** Türkçe ve İngilizce README dosyaları arası tek tıkla dil geçişi eklendi.
+
+---
+
 ## v1.1.0 (24 Aralık 2026)
 ### Yeni Özellikler
 - **GitHub & Doğrudan Bug Bildir Butonları:** Yan panel alt çubuğuna, panel içi ayarlar ekranına, eklenti popup penceresine ve başlangıç kurulum ekranına geliştirici GitHub profili (`kriyus-del`) ve otomatik hata şablonu dolduran **🐞 Bug Bildir** bağlantıları eklendi.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OtoEksper AI — Hoş Geldiniz & Kurulum</title>
+  <title>OtoEksper AI — Welcome / Hoş Geldiniz</title>
   <link rel="stylesheet" href="welcome.css" />
 </head>
 <body class="theme-dark">
@@ -12,26 +12,45 @@
       <div class="brand-badge">
         <span class="logo">🚗</span>
         <div>
-          <h1>OtoEksper AI'a Hoş Geldiniz</h1>
-          <p>Sahibinden.com & Arabam.com için Yapay Zeka İlan Analizörü ve 2026 MTV Hesaplayıcı</p>
+          <h1 id="onb-title">OtoEksper AI'a Hoş Geldiniz</h1>
+          <p id="onb-sub">Araç ilanları için Yapay Zeka Analizörü ve 2026 MTV Hesaplayıcı</p>
         </div>
       </div>
 
       <div class="stepper" id="stepper">
-        <div class="step-pill active" data-step="1"><span>1</span> Tema Seçimi</div>
+        <div class="step-pill active" data-step="1"><span>1</span> <b id="pill-1">Dil & Tema</b></div>
         <div class="step-line"></div>
-        <div class="step-pill" data-step="2"><span>2</span> AI Seçimi</div>
+        <div class="step-pill" data-step="2"><span>2</span> <b id="pill-2">AI Seçimi</b></div>
         <div class="step-line"></div>
-        <div class="step-pill" data-step="3"><span>3</span> API Anahtarı</div>
+        <div class="step-pill" data-step="3"><span>3</span> <b id="pill-3">API Anahtarı</b></div>
       </div>
     </header>
 
     <main class="card">
-      <!-- ADIM 1: TEMA SEÇİMİ -->
+      <!-- ADIM 1: DİL & TEMA SEÇİMİ -->
       <section class="step-panel active" id="step-1">
-        <h2>Görünüm Temanızı Seçin</h2>
-        <p class="subtitle">Eklenti yan paneli ve açılır menü seçtiğiniz temada çalışır. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.</p>
+        <h2 id="s1-title">Dilinizi ve Temanızı Seçin</h2>
+        <p class="subtitle" id="s1-sub">Tarayıcı diliniz otomatik seçildi; isterseniz aşağıdan değiştirebilirsiniz.</p>
 
+        <div class="sub-label" id="lang-label">Dil Seçimi / Language</div>
+        <div class="lang-grid">
+          <button type="button" class="lang-card selected" data-lang="tr" id="pick-tr">
+            <span class="lang-flag">🇹🇷</span>
+            <div>
+              <strong>Türkçe</strong>
+              <span>Arayüz ve AI raporları Türkçe</span>
+            </div>
+          </button>
+          <button type="button" class="lang-card" data-lang="en" id="pick-en">
+            <span class="lang-flag">🇬🇧</span>
+            <div>
+              <strong>English</strong>
+              <span>Full English UI & AI reports</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="sub-label" id="theme-label">Görünüm Teması</div>
         <div class="theme-grid">
           <button type="button" class="theme-card selected" data-theme="dark" id="pick-dark">
             <div class="preview preview-dark">
@@ -40,8 +59,8 @@
               <div class="pv-lines"><i></i><i style="width:70%"></i></div>
             </div>
             <div class="theme-meta">
-              <strong>🌙 Siyah Mod (Karanlık)</strong>
-              <span>Göz yormayan modern koyu arayüz</span>
+              <strong id="dark-title">🌙 Siyah Mod (Karanlık)</strong>
+              <span id="dark-sub">Göz yormayan modern koyu arayüz</span>
             </div>
           </button>
 
@@ -52,8 +71,8 @@
               <div class="pv-lines"><i></i><i style="width:70%"></i></div>
             </div>
             <div class="theme-meta">
-              <strong>☀️ Beyaz Mod (Aydınlık)</strong>
-              <span>Sahibinden & Arabam ile uyumlu ferah görünüm</span>
+              <strong id="light-title">☀️ Beyaz Mod (Aydınlık)</strong>
+              <span id="light-sub">İlan siteleriyle uyumlu ferah görünüm</span>
             </div>
           </button>
         </div>
@@ -65,37 +84,37 @@
 
       <!-- ADIM 2: AI SAĞLAYICI SEÇİMİ -->
       <section class="step-panel" id="step-2">
-        <h2>Yapay Zeka Sağlayıcınızı Seçin</h2>
-        <p class="subtitle">İlanları 100 üzerinden puanlayacak, kronik sorunları ve alternatif araçları araştıracak AI motorunu seçin.</p>
+        <h2 id="s2-title">Yapay Zeka Sağlayıcınızı Seçin</h2>
+        <p class="subtitle" id="s2-sub">İlanları 100 üzerinden puanlayacak, kronik sorunları ve alternatif araçları araştıracak AI motorunu seçin.</p>
 
         <div class="provider-grid">
           <button type="button" class="provider-card selected" data-provider="gemini">
             <div class="prov-head">
               <strong>✨ Google Gemini</strong>
-              <span class="tag tag-green">Google Aramalı</span>
+              <span class="tag tag-green" id="tag-gem">Google Aramalı</span>
             </div>
-            <p>Canlı Google aramasıyla güncel 2026 sıfır fiyatlarını ve kaynaklarını getirebilir.</p>
+            <p id="desc-gem">Canlı Google aramasıyla güncel 2026 sıfır fiyatlarını ve kaynaklarını getirebilir.</p>
           </button>
 
           <button type="button" class="provider-card" data-provider="groq">
             <div class="prov-head">
               <strong>⚡ Groq (Llama 3.3 70B)</strong>
-              <span class="tag tag-blue">Kartsız Ücretsiz</span>
+              <span class="tag tag-blue" id="tag-groq">Kartsız Ücretsiz</span>
             </div>
-            <p>Kredi kartı istemez, 30 saniyede ücretsiz anahtar alınır ve çok hızlı analiz yapar.</p>
+            <p id="desc-groq">Kredi kartı istemez, 30 saniyede ücretsiz anahtar alınır ve çok hızlı analiz yapar.</p>
           </button>
 
           <button type="button" class="provider-card" data-provider="openai">
             <div class="prov-head">
               <strong>🧠 OpenAI (GPT-4o)</strong>
-              <span class="tag tag-amber">Pro Seçenek</span>
+              <span class="tag tag-amber" id="tag-oai">Pro Seçenek</span>
             </div>
-            <p>Mevcut OpenAI API krediniz varsa GPT-4o / GPT-4o-mini ile analiz yapabilirsiniz.</p>
+            <p id="desc-oai">Mevcut OpenAI API krediniz varsa GPT-4o / GPT-4o-mini ile analiz yapabilirsiniz.</p>
           </button>
         </div>
 
         <div class="field-box">
-          <label for="onb-model">Model Seçimi</label>
+          <label for="onb-model" id="lbl-model">Model Seçimi</label>
           <select id="onb-model"></select>
         </div>
 
@@ -113,18 +132,18 @@
         <div class="guide-box" id="key-guide"></div>
 
         <div class="field-box">
-          <label for="onb-apikey">API Anahtarı</label>
+          <label for="onb-apikey" id="lbl-apikey">API Anahtarı</label>
           <div class="input-wrap">
-            <input type="password" id="onb-apikey" placeholder="API anahtarınızı buraya yapıştırın..." autocomplete="off" />
-            <button type="button" class="toggle-eye" id="toggle-eye" title="Göster / Gizle">👁️</button>
+            <input type="password" id="onb-apikey" placeholder="API key..." autocomplete="off" />
+            <button type="button" class="toggle-eye" id="toggle-eye" title="Show / Hide">👁️</button>
           </div>
         </div>
 
         <div class="field-box">
-          <label for="onb-side">Yan Panel Açılış Konumu</label>
+          <label for="onb-side" id="lbl-side">Yan Panel Açılış Konumu</label>
           <select id="onb-side">
-            <option value="right" selected>Sağ Taraf (Önerilen)</option>
-            <option value="left">Sol Taraf</option>
+            <option value="right" id="opt-side-right" selected>Sağ Taraf</option>
+            <option value="left" id="opt-side-left">Sol Taraf</option>
           </select>
         </div>
 
@@ -143,25 +162,25 @@
       <section class="step-panel" id="step-done">
         <div class="done-box">
           <div class="done-icon">🎉</div>
-          <h2>OtoEksper AI Hazır!</h2>
-          <p class="subtitle">Artık Sahibinden.com veya Arabam.com'da herhangi bir araç ilanına girdiğinizde yan panel otomatik açılıp aracın 2026 6 aylık MTV'sini, 100 üzerinden puanını, alınır/alınmaz analizini ve alternatiflerini gösterecek.</p>
+          <h2 id="done-title">OtoEksper AI Hazır!</h2>
+          <p class="subtitle" id="done-sub"></p>
           <div class="launch-links">
-            <a href="https://www.sahibinden.com/otomobil" target="_blank" rel="noopener" class="btn-primary">🚘 Sahibinden Otomobil'e Git</a>
-            <a href="https://www.arabam.com/ikinci-el/otomobil" target="_blank" rel="noopener" class="btn-secondary">🚘 Arabam.com'a Git</a>
+            <a href="https://github.com/kriyus-del/oto-eksper-ai" target="_blank" rel="noopener" class="btn-secondary">🐙 GitHub Repo</a>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="foot">
-      🔒 Verileriniz cihazınızda kalır • Ayarları istediğiniz zaman paneldeki <strong>⚙️</strong> simgesinden değiştirebilirsiniz.<br/>
+      <div id="onb-foot">🔒 Verileriniz cihazınızda kalır • Ayarları istediğiniz zaman paneldeki <strong>⚙️</strong> simgesinden değiştirebilirsiniz.</div>
       <span style="display:inline-flex; gap:14px; margin-top:6px;">
         <a href="https://github.com/kriyus-del" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none; font-weight:700;">🐙 GitHub (kriyus-del)</a>
-        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug" target="_blank" rel="noopener" style="color:#f87171; text-decoration:none; font-weight:700;">🐞 Bug / Hata Bildir</a>
+        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug" target="_blank" rel="noopener" style="color:#f87171; text-decoration:none; font-weight:700;" id="onb-bug-link">🐞 Bug Bildir</a>
       </span>
     </footer>
   </div>
 
+  <script src="../lib/i18n.js"></script>
   <script src="welcome.js"></script>
 </body>
 </html>

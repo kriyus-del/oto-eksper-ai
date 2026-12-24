@@ -817,8 +817,8 @@
     `;
   }
 
-  function renderOverviewTab(report, listing) {
-    const v = report.verdict || { label: 'Değerlendirildi', color: '#10b981', emoji: '🚗' };
+  function renderOverviewTab(report, listing, t) {
+    const v = report.verdict || { label: t.modeAiLabel, color: '#10b981', emoji: '🚗' };
     const catsHtml = (report.categories || []).map(cat => {
       const pct = Math.round((cat.score / cat.max) * 100);
       const col = getBarColor(pct);
@@ -837,15 +837,15 @@
     }).join('');
 
     const discountText = report.zeroKmInfo?.discountPercent !== null && report.zeroKmInfo?.discountPercent !== undefined
-      ? `Sıfırına göre %${report.zeroKmInfo.discountPercent} daha uygun`
+      ? t.cheaperVsZero(report.zeroKmInfo.discountPercent)
       : (report.zeroKmInfo?.rangeText || '');
 
     const emsal = report.emsalStats;
     const emsalBanner = emsal && emsal.count > 0
       ? `
         <div class="oe-alert info" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <span>📊 <strong>${emsal.count} gerçek emsal</strong> ort: <strong>${fmtTL(emsal.avgPriceTL)}</strong> (${esc(emsal.rankText)})</span>
-          <button class="oe-btn-secondary" data-jump-tab="alts" style="padding:3px 7px; font-size:10.5px; flex-shrink:0;">Gör ↗</button>
+          <span>${t.emsalBanner(emsal.count, fmtTL(emsal.avgPriceTL), esc(emsal.rankText))}</span>
+          <button class="oe-btn-secondary" data-jump-tab="alts" style="padding:3px 7px; font-size:10.5px; flex-shrink:0;">${t.btnView}</button>
         </div>
       `
       : '';
@@ -866,48 +866,48 @@
 
       <div class="oe-stat-grid">
         <div class="oe-stat">
-          <div class="oe-stat-label">İlan Fiyatı</div>
+          <div class="oe-stat-label">${t.statListingPrice}</div>
           <div class="oe-stat-val">${fmtTL(listing.priceTL)}</div>
           <div class="oe-stat-sub">${esc(report.marketEstimate?.status || '')}</div>
         </div>
         <div class="oe-stat">
-          <div class="oe-stat-label">2026 Sıfır Fiyatı ${report.mode === 'ai' ? '(Web)' : '(Tahmini)'}</div>
+          <div class="oe-stat-label">${report.mode === 'ai' ? t.statZeroPriceWeb : t.statZeroPriceEst}</div>
           <div class="oe-stat-val">${fmtTL(report.zeroKmInfo?.priceTL)}</div>
           <div class="oe-stat-sub">${esc(discountText)}</div>
         </div>
         <div class="oe-stat">
-          <div class="oe-stat-label">6 Aylık MTV (2026 GİB)</div>
+          <div class="oe-stat-label">${t.statSixMonthMtv}</div>
           <div class="oe-stat-val" style="color:#38bdf8;">${fmtTL(report.mtv?.sixMonthTL)}</div>
-          <div class="oe-stat-sub">Yıllık: ${fmtTL(report.mtv?.annualTL)}</div>
+          <div class="oe-stat-sub">${t.statAnnual}: ${fmtTL(report.mtv?.annualTL)}</div>
         </div>
         <div class="oe-stat">
-          <div class="oe-stat-label">Kilometre & Yaş</div>
+          <div class="oe-stat-label">${t.statKmAge}</div>
           <div class="oe-stat-val">${fmtNum(listing.km)} km</div>
-          <div class="oe-stat-sub">${esc(listing.year || '—')} Model • ${esc(report.mtv?.vehicleAge || '—')} Yaş</div>
+          <div class="oe-stat-sub">${esc(listing.year || '—')} ${t.modelAgeSuffix} • ${esc(report.mtv?.vehicleAge || '—')} ${t.ageWord}</div>
         </div>
       </div>
 
       <div class="oe-card">
         <h4 class="oe-card-title">
-          <span>Kategori Bazlı Puanlama</span>
-          <span style="color:#94a3b8; font-weight:600;">Toplam 100 Puan</span>
+          <span>${t.catScoringTitle}</span>
+          <span style="color:#94a3b8; font-weight:600;">${t.catTotalMax}</span>
         </h4>
         ${catsHtml}
       </div>
     `;
   }
 
-  function renderProsConsTab(report) {
+  function renderProsConsTab(report, t) {
     const prosHtml = (report.pros || []).map(p => `<li><span>✅</span><span>${esc(p)}</span></li>`).join('');
     const consHtml = (report.cons || []).map(c => `<li><span>❌</span><span>${esc(c)}</span></li>`).join('');
     const chronicHtml = (report.chronicIssues || []).length
       ? (report.chronicIssues || []).map(w => `<li><span>🔧</span><span>${esc(w)}</span></li>`).join('')
-      : `<li><span>ℹ️</span><span>Bu model için yerel veride kritik kronik kayıt yok; canlı AI aramasıyla motor/şanzıman bazlı derin kontrol yapabilirsiniz.</span></li>`;
+      : `<li><span>ℹ️</span><span>${t.chronicEmpty}</span></li>`;
 
     const sourcesHtml = (report.webSources || []).length
       ? `
         <div class="oe-card">
-          <h4 class="oe-card-title">🌐 Canlı İnternet Kaynakları</h4>
+          <h4 class="oe-card-title">${t.sourcesTitle}</h4>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
             ${report.webSources.map(s => `<a class="oe-source-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">↗ ${esc(s.title)}</a>`).join('')}
           </div>
@@ -917,17 +917,17 @@
 
     return `
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#34d399;">👍 Neden Alınır? (Artılar)</h4>
+        <h4 class="oe-card-title" style="color:#34d399;">${t.whyBuyTitle}</h4>
         <ul class="oe-list pros">${prosHtml}</ul>
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#f87171;">👎 Neden Alınmaz? (Eksiler & Riskler)</h4>
+        <h4 class="oe-card-title" style="color:#f87171;">${t.whyAvoidTitle}</h4>
         <ul class="oe-list cons">${consHtml}</ul>
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#fbbf24;">🛠️ Modelin Bilinen Kronik Noktaları</h4>
+        <h4 class="oe-card-title" style="color:#fbbf24;">${t.chronicTitle}</h4>
         <ul class="oe-list warn">${chronicHtml}</ul>
       </div>
 
@@ -935,7 +935,7 @@
     `;
   }
 
-  function renderCostMtvTab(report, listing) {
+  function renderCostMtvTab(report, listing, t) {
     const mtv = report.mtv || {};
     const cost = report.ownershipCost || {};
     const zero = report.zeroKmInfo || {};
@@ -945,21 +945,21 @@
 
     return `
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#38bdf8;">🏛️ 2026 Resmi MTV Hesabı (6 Ayda 1)</h4>
+        <h4 class="oe-card-title" style="color:#38bdf8;">${t.mtvCardTitle}</h4>
         <div class="oe-kv">
-          <span class="oe-kv-k">1. Taksit (Ocak — 6 Aylık)</span>
+          <span class="oe-kv-k">${t.mtvJan}</span>
           <span class="oe-kv-v" style="color:#38bdf8; font-size:15px;">${fmtTL(mtv.sixMonthTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">2. Taksit (Temmuz — 6 Aylık)</span>
+          <span class="oe-kv-k">${t.mtvJul}</span>
           <span class="oe-kv-v" style="color:#38bdf8; font-size:15px;">${fmtTL(mtv.sixMonthTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Yıllık Toplam MTV</span>
+          <span class="oe-kv-k">${t.mtvAnnualTotal}</span>
           <span class="oe-kv-v">${fmtTL(mtv.annualTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Tarife & Dilim</span>
+          <span class="oe-kv-k">${t.mtvTariffBracket}</span>
           <span class="oe-kv-v" style="font-size:11px; max-width:220px;">${esc(mtv.tariffName)} • ${esc(mtv.bracketLabel)} (${esc(mtv.ageGroup)})</span>
         </div>
         <div class="oe-alert info" style="margin-top:8px;">
@@ -968,30 +968,30 @@
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title">🏷️ Sıfır Fiyat & Piyasa Karşılaştırması</h4>
+        <h4 class="oe-card-title">${t.zeroCardTitle}</h4>
         <div class="oe-kv">
-          <span class="oe-kv-k">2026 Sıfır Fiyatı</span>
+          <span class="oe-kv-k">${t.zeroPrice2026}</span>
           <span class="oe-kv-v">${fmtTL(zero.priceTL)}</span>
         </div>
         ${zero.modelMatched ? `
         <div class="oe-kv">
-          <span class="oe-kv-k">Eşleşen Güncel Model</span>
+          <span class="oe-kv-k">${t.zeroMatchedModel}</span>
           <span class="oe-kv-v" style="font-size:11px;">${esc(zero.modelMatched)}</span>
         </div>` : ''}
         <div class="oe-kv">
-          <span class="oe-kv-k">Sıfır Fiyat Aralığı</span>
+          <span class="oe-kv-k">${t.zeroRange}</span>
           <span class="oe-kv-v" style="font-size:11.5px;">${esc(zero.rangeText || '—')}</span>
         </div>
         ${report.marketEstimate?.minTL && report.marketEstimate?.maxTL ? `
         <div class="oe-kv">
-          <span class="oe-kv-k">Tahmini 2. El Piyasa Aralığı</span>
+          <span class="oe-kv-k">${t.marketRange}</span>
           <span class="oe-kv-v">${fmtTL(report.marketEstimate.minTL)} - ${fmtTL(report.marketEstimate.maxTL)}</span>
         </div>` : ''}
         ${pctOfNew !== null ? `
         <div style="margin-top:10px;">
           <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-bottom:4px;">
-            <span>İlan Fiyatı / Sıfır Oranı</span>
-            <strong style="color:#f8fafc;">%${pctOfNew}</strong>
+            <span>${t.ratioToNew}</span>
+            <strong>%${pctOfNew}</strong>
           </div>
           <div class="oe-bar-track" style="height:9px;">
             <div class="oe-bar-fill" style="width:${pctOfNew}%; background:${pctOfNew > 85 ? '#f97316' : '#10b981'};"></div>
@@ -1001,28 +1001,28 @@
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title">⛽ Tahmini Sahip Olma Maliyeti (${fmtNum(cost.annualKmAssumption || 15000)} km/yıl)</h4>
+        <h4 class="oe-card-title">${t.ownershipTitle(fmtNum(cost.annualKmAssumption || 15000))}</h4>
         <div class="oe-kv">
-          <span class="oe-kv-k">Ortalama Tüketim</span>
+          <span class="oe-kv-k">${t.avgConsumption}</span>
           <span class="oe-kv-v">${esc(cost.avgConsumption)} ${esc(cost.consumptionUnit)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Aylık Tahmini Yakıt / Şarj</span>
+          <span class="oe-kv-k">${t.monthlyFuel}</span>
           <span class="oe-kv-v">${fmtTL(cost.monthlyFuelTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Yıllık MTV + Sigorta/Kasko (Tahmini)</span>
+          <span class="oe-kv-k">${t.annualMtvIns}</span>
           <span class="oe-kv-v">${fmtTL((cost.annualMtvTL || 0) + (cost.estInsuranceAnnualTL || 0))}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Yıllık Toplam Yürütme Maliyeti</span>
+          <span class="oe-kv-k">${t.annualTotalCost}</span>
           <span class="oe-kv-v" style="color:#fbbf24; font-size:14px;">${fmtTL(cost.annualTotalTL)}</span>
         </div>
       </div>
     `;
   }
 
-  function renderToolsTab(report, listing, hasApiKey) {
+  function renderToolsTab(report, listing, t) {
     const carQuery = encodeURIComponent(`${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim());
     const qList = (report.questionsForSeller || []).map((q, i) => `
       <li>
@@ -1031,31 +1031,15 @@
       </li>
     `).join('');
 
-    const apiKeySetupHtml = !hasApiKey ? `
-      <div class="oe-card" style="border-color:rgba(16,185,129,0.35);">
-        <h4 class="oe-card-title" style="color:#34d399;">🔑 Canlı İnternet Araştırmasını Aç (Ücretsiz Gemini API)</h4>
-        <p style="font-size:11.5px; color:#cbd5e1; margin:0 0 8px; line-height:1.45;">
-          Google AI Studio'dan ücretsiz alacağınız Gemini API anahtarını girerseniz, eklenti bu aracın <strong>güncel 2026 sıfır fiyatını ve kronik sorunlarını Google'da canlı araştırıp</strong> kaynaklarıyla puanlar.
-        </p>
-        <a class="oe-source-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="margin-bottom:8px;">
-          ↗ Google AI Studio'dan Ücretsiz API Anahtarı Al
-        </a>
-        <div class="oe-key-box">
-          <input type="password" class="oe-input" id="oe-quick-key" placeholder="AIzaSy... Gemini API anahtarınız" />
-          <button class="oe-btn-primary" id="oe-save-quick-key">Kaydet & Ara</button>
-        </div>
-      </div>
-    ` : '';
-
     return `
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#fbbf24;">🤝 Pazarlık Asistanı</h4>
+        <h4 class="oe-card-title" style="color:#fbbf24;">${t.negoTitle}</h4>
         <div class="oe-kv">
-          <span class="oe-kv-k">İlan Fiyatı</span>
+          <span class="oe-kv-k">${t.statListingPrice}</span>
           <span class="oe-kv-v">${fmtTL(listing.priceTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Önerilen Hedef Teklif</span>
+          <span class="oe-kv-k">${t.negoTarget}</span>
           <span class="oe-kv-v" style="color:#34d399; font-size:15px;">${fmtTL(report.negotiation?.targetPriceTL)}</span>
         </div>
         <p style="font-size:11.5px; color:#cbd5e1; margin:8px 0 0; line-height:1.45;">
@@ -1065,27 +1049,25 @@
 
       <div class="oe-card">
         <h4 class="oe-card-title">
-          <span>💬 Satıcıya Sorulacak Sorular</span>
-          <button class="oe-btn-secondary" id="oe-copy-questions" style="padding:4px 8px; font-size:10.5px;">📋 Kopyala</button>
+          <span>${t.questionsTitle}</span>
+          <button class="oe-btn-secondary" id="oe-copy-questions" style="padding:4px 8px; font-size:10.5px;">${t.btnCopy}</button>
         </h4>
         <ul class="oe-list neutral">${qList}</ul>
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title">🔎 Tek Tıkla Hızlı Web Araştırması</h4>
+        <h4 class="oe-card-title">${t.quickSearchTitle}</h4>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+2026+s%C4%B1f%C4%B1r+fiyat+listesi" target="_blank" rel="noopener noreferrer">🏷️ 2026 Sıfır Fiyatı Ara</a>
-          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+kronik+sorunlar%C4%B1+kullan%C4%B1c%C4%B1+yorumlar%C4%B1" target="_blank" rel="noopener noreferrer">🛠️ Kronik Sorunları Ara</a>
-          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+yak%C4%B1t+t%C3%BCketimi+ger%C3%A7ek" target="_blank" rel="noopener noreferrer">⛽ Gerçek Yakıt Ara</a>
-          <a class="oe-source-link" href="https://dijital.gib.gov.tr/hesaplamalar/MTVHesaplama" target="_blank" rel="noopener noreferrer">🏛️ Resmi GİB MTV</a>
+          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+2026+s%C4%B1f%C4%B1r+fiyat+listesi" target="_blank" rel="noopener noreferrer">${t.qsZeroPrice}</a>
+          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+kronik+sorunlar%C4%B1+kullan%C4%B1c%C4%B1+yorumlar%C4%B1" target="_blank" rel="noopener noreferrer">${t.qsChronic}</a>
+          <a class="oe-source-link" href="https://www.google.com/search?q=${carQuery}+yak%C4%B1t+t%C3%BCketimi+ger%C3%A7ek" target="_blank" rel="noopener noreferrer">${t.qsFuel}</a>
+          <a class="oe-source-link" href="https://dijital.gib.gov.tr/hesaplamalar/MTVHesaplama" target="_blank" rel="noopener noreferrer">${t.qsGib}</a>
         </div>
       </div>
-
-      ${apiKeySetupHtml}
     `;
   }
 
-  function renderAlternativesTab(report, listing) {
+  function renderAlternativesTab(report, listing, t) {
     const emsal = report.emsalStats || { count: 0 };
     const alts = report.alternatives || [];
     const emsalLinks = emsal.searchLinks || {};
@@ -1095,22 +1077,22 @@
       const diffPct = emsal.diffFromAvgPct;
       const diffColor = diffPct <= -3 ? '#34d399' : diffPct <= 4 ? '#fbbf24' : '#f87171';
       const diffText = diffPct !== null && diffPct !== undefined
-        ? (diffPct > 0 ? `Ortalamadan %${diffPct} PAHALI` : diffPct < 0 ? `Ortalamadan %${Math.abs(diffPct)} UCUZ` : 'Tam Emsal Ortalamasında')
+        ? (diffPct > 0 ? t.emsalMoreExpensive(diffPct) : diffPct < 0 ? t.emsalCheaper(Math.abs(diffPct)) : t.emsalAtAvg)
         : '';
 
       const dealsHtml = (emsal.betterDeals || []).length
         ? `
           <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
-            <div style="font-size:11px; font-weight:700; color:#34d399;">💎 Gördüğün Daha Avantajlı Gerçek Emsaller:</div>
+            <div style="font-size:11px; font-weight:700; color:#34d399;">${t.emsalBetterTitle}</div>
             ${emsal.betterDeals.map(d => `
               <a class="oe-deal-row" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">
                 <div style="min-width:0; flex:1;">
                   <div style="font-size:11.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(d.title)}</div>
-                  <div style="font-size:10.5px; color:#94a3b8;">${esc(d.year || '—')} • ${d.km ? fmtNum(d.km) + ' km' : 'KM —'} • ${d.site === 'arabam' ? 'Arabam' : 'Sahibinden'}</div>
+                  <div style="font-size:10.5px; color:#94a3b8;">${esc(d.year || '—')} • ${d.km ? fmtNum(d.km) + ' km' : 'KM —'}</div>
                 </div>
                 <div style="text-align:right; flex-shrink:0;">
                   <div style="font-size:12px; font-weight:800; color:#34d399;">${fmtTL(d.priceTL)}</div>
-                  ${d.diffTL < 0 ? `<div style="font-size:10px; color:#6ee7b7;">${fmtTL(Math.abs(d.diffTL))} ucuz</div>` : ''}
+                  ${d.diffTL < 0 ? `<div style="font-size:10px; color:#6ee7b7;">${t.emsalCheaperDiff(fmtTL(Math.abs(d.diffTL)))}</div>` : ''}
                 </div>
               </a>
             `).join('')}
@@ -1121,43 +1103,41 @@
       emsalHtml = `
         <div class="oe-card">
           <h4 class="oe-card-title">
-            <span>📊 Gerçek Emsal Kıyaslaması (Beta • ${emsal.count} İlan)</span>
+            <span>${t.emsalTitleCount(emsal.count)}</span>
             <span style="color:${diffColor}; font-size:10.5px;">${esc(diffText)}</span>
           </h4>
           <div class="oe-kv">
-            <span class="oe-kv-k">Emsal Ortalama / Medyan</span>
+            <span class="oe-kv-k">${t.emsalAvgMedian}</span>
             <span class="oe-kv-v">${fmtTL(emsal.avgPriceTL)} / ${fmtTL(emsal.medianPriceTL)}</span>
           </div>
           <div class="oe-kv">
-            <span class="oe-kv-k">En Ucuz – En Pahalı Emsal</span>
+            <span class="oe-kv-k">${t.emsalMinMax}</span>
             <span class="oe-kv-v">${fmtTL(emsal.minPriceTL)} – ${fmtTL(emsal.maxPriceTL)}</span>
           </div>
           ${emsal.avgKm ? `
           <div class="oe-kv">
-            <span class="oe-kv-k">Emsal Ortalama KM</span>
+            <span class="oe-kv-k">${t.emsalAvgKm}</span>
             <span class="oe-kv-v">${fmtNum(emsal.avgKm)} km</span>
           </div>` : ''}
           <div class="oe-kv">
-            <span class="oe-kv-k">Sıralama</span>
+            <span class="oe-kv-k">${t.emsalRank}</span>
             <span class="oe-kv-v" style="color:${diffColor};">${esc(emsal.rankText)}</span>
           </div>
           ${dealsHtml}
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-            ${emsalLinks.sahibindenUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">🔎 Sahibinden Emsalleri</a>` : ''}
-            ${emsalLinks.arabamUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.arabamUrl)}" target="_blank" rel="noopener noreferrer">🔎 Arabam Emsalleri</a>` : ''}
+            ${emsalLinks.sahibindenUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">${t.emsalOpenShb}</a>` : ''}
+            ${emsalLinks.arabamUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.arabamUrl)}" target="_blank" rel="noopener noreferrer">${t.emsalOpenArb}</a>` : ''}
           </div>
         </div>
       `;
     } else {
       emsalHtml = `
         <div class="oe-card">
-          <h4 class="oe-card-title">📊 Gerçek Emsal Kıyaslaması (Beta)</h4>
-          <div class="oe-alert info">
-            Henüz bu model için hafızada emsal ilan yok. Aşağıdaki linkten <strong>emsal arama listesini açıp</strong> 1 saniye gezindiğinizde tüm ilanlar otomatik hafızaya alınır ve bu araçla gerçek ortalama kıyaslaması yapılır!
-          </div>
+          <h4 class="oe-card-title">${t.emsalTitleEmpty}</h4>
+          <div class="oe-alert info">${t.emsalEmptyHint}</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-            ${emsalLinks.sahibindenUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">🔎 Sahibinden'de Emsallerini Aç</a>` : ''}
-            ${emsalLinks.arabamUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.arabamUrl)}" target="_blank" rel="noopener noreferrer">🔎 Arabam'da Emsallerini Aç</a>` : ''}
+            ${emsalLinks.sahibindenUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">${t.emsalOpenShb}</a>` : ''}
+            ${emsalLinks.arabamUrl ? `<a class="oe-source-link" href="${esc(emsalLinks.arabamUrl)}" target="_blank" rel="noopener noreferrer">${t.emsalOpenArb}</a>` : ''}
           </div>
         </div>
       `;
@@ -1172,18 +1152,18 @@
             </div>
             <div class="oe-alt-why">${esc(alt.whyBetter)}</div>
             <div class="oe-alt-links">
-              ${alt.links?.sahibindenUrl ? `<a class="oe-source-link" href="${esc(alt.links.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">↗ Sahibinden'de Bak</a>` : ''}
-              ${alt.links?.arabamUrl ? `<a class="oe-source-link" href="${esc(alt.links.arabamUrl)}" target="_blank" rel="noopener noreferrer">↗ Arabam'da Bak</a>` : ''}
+              ${alt.links?.sahibindenUrl ? `<a class="oe-source-link" href="${esc(alt.links.sahibindenUrl)}" target="_blank" rel="noopener noreferrer">${t.searchShb}</a>` : ''}
+              ${alt.links?.arabamUrl ? `<a class="oe-source-link" href="${esc(alt.links.arabamUrl)}" target="_blank" rel="noopener noreferrer">${t.searchArb}</a>` : ''}
             </div>
           </div>
         `).join('')
-      : `<div class="oe-alert info">Bu bütçe için alternatif önerisi oluşturulamadı; AI analizini çalıştırarak modele özel alternatifler alabilirsiniz.</div>`;
+      : `<div class="oe-alert info">${t.altsEmpty}</div>`;
 
     return `
       ${emsalHtml}
       <div class="oe-card">
         <h4 class="oe-card-title">
-          <span>🔀 Bu Bütçeye (${fmtTL(listing.priceTL)}) Alternatifler</span>
+          <span>${t.altsBudgetTitle(fmtTL(listing.priceTL))}</span>
         </h4>
         <div style="display:flex; flex-direction:column; gap:8px;">
           ${altsHtml}
@@ -1192,41 +1172,51 @@
     `;
   }
 
-  function renderSettingsView(settingsData, saveFeedback) {
+  function renderSettingsView(settingsData, saveFeedback, t) {
     const s = settingsData || {};
     const provider = s.aiProvider || 'gemini';
     const gemModel = s.geminiModel || 'gemini-3.5-flash-lite';
     const groqModel = s.groqModel || 'llama-3.3-70b-versatile';
     const oaiModel = s.openaiModel || 'gpt-4o-mini';
+    const langPref = s.language || 'auto';
 
     return `
       <div class="oe-card">
         <h4 class="oe-card-title">
-          <span>⚙️ OtoEksper AI Ayarları</span>
-          <button class="oe-btn-secondary" id="oe-settings-back" style="padding:3px 8px; font-size:10.5px;">← Analize Dön</button>
+          <span>${t.settingsTitle}</span>
+          <button class="oe-btn-secondary" id="oe-settings-back" style="padding:3px 8px; font-size:10.5px;">${t.btnBackToAnalysis}</button>
         </h4>
 
         <div class="oe-field">
-          <label for="oe-set-provider">AI Analiz Sağlayıcısı</label>
+          <label for="oe-set-lang">${t.lblLanguage}</label>
+          <select class="oe-select" id="oe-set-lang">
+            <option value="auto" ${langPref === 'auto' ? 'selected' : ''}>${t.optLangAuto}</option>
+            <option value="tr" ${langPref === 'tr' ? 'selected' : ''}>${t.optLangTr}</option>
+            <option value="en" ${langPref === 'en' ? 'selected' : ''}>${t.optLangEn}</option>
+          </select>
+        </div>
+
+        <div class="oe-field">
+          <label for="oe-set-provider">${t.lblProvider}</label>
           <select class="oe-select" id="oe-set-provider">
-            <option value="gemini" ${provider === 'gemini' ? 'selected' : ''}>Gemini + Google Arama</option>
-            <option value="groq" ${provider === 'groq' ? 'selected' : ''}>Groq — Llama 3.3 70B (Ücretsiz • Kartsız)</option>
-            <option value="openai" ${provider === 'openai' ? 'selected' : ''}>OpenAI (GPT-4o / 4o-mini)</option>
+            <option value="gemini" ${provider === 'gemini' ? 'selected' : ''}>${t.optGemini}</option>
+            <option value="groq" ${provider === 'groq' ? 'selected' : ''}>${t.optGroq}</option>
+            <option value="openai" ${provider === 'openai' ? 'selected' : ''}>${t.optOpenai}</option>
           </select>
         </div>
 
         <div id="oe-set-gemini-wrap" style="display:${provider === 'gemini' ? 'block' : 'none'};">
           <div class="oe-field">
             <label for="oe-set-gemini-key">
-              <span>Gemini API Anahtarı</span>
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Anahtar Al ↗</a>
+              <span>${t.lblGeminiKey}</span>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">${t.linkGetKey}</a>
             </label>
             <input type="password" class="oe-input" id="oe-set-gemini-key" value="${esc(s.geminiApiKey || '')}" placeholder="AIzaSy..." />
           </div>
           <div class="oe-field">
-            <label for="oe-set-gemini-model">Gemini Modeli</label>
+            <label for="oe-set-gemini-model">Gemini ${t.lblModel}</label>
             <select class="oe-select" id="oe-set-gemini-model">
-              <option value="gemini-3.5-flash-lite" ${gemModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Önerilen)</option>
+              <option value="gemini-3.5-flash-lite" ${gemModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite</option>
               <option value="gemini-3.1-flash-lite" ${gemModel === 'gemini-3.1-flash-lite' ? 'selected' : ''}>gemini-3.1-flash-lite</option>
               <option value="gemini-3.8-flash" ${gemModel === 'gemini-3.8-flash' ? 'selected' : ''}>gemini-3.8-flash</option>
               <option value="gemini-3.6-flash" ${gemModel === 'gemini-3.6-flash' ? 'selected' : ''}>gemini-3.6-flash</option>
@@ -1238,15 +1228,15 @@
         <div id="oe-set-groq-wrap" style="display:${provider === 'groq' ? 'block' : 'none'};">
           <div class="oe-field">
             <label for="oe-set-groq-key">
-              <span>Groq API Anahtarı (Ücretsiz)</span>
-              <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Ücretsiz Al ↗</a>
+              <span>${t.lblGroqKey}</span>
+              <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">${t.linkGetFree}</a>
             </label>
             <input type="password" class="oe-input" id="oe-set-groq-key" value="${esc(s.groqApiKey || '')}" placeholder="gsk_..." />
           </div>
           <div class="oe-field">
-            <label for="oe-set-groq-model">Groq Modeli</label>
+            <label for="oe-set-groq-model">Groq ${t.lblModel}</label>
             <select class="oe-select" id="oe-set-groq-model">
-              <option value="llama-3.3-70b-versatile" ${groqModel === 'llama-3.3-70b-versatile' ? 'selected' : ''}>llama-3.3-70b-versatile (Önerilen)</option>
+              <option value="llama-3.3-70b-versatile" ${groqModel === 'llama-3.3-70b-versatile' ? 'selected' : ''}>llama-3.3-70b-versatile</option>
               <option value="qwen/qwen3-32b" ${groqModel === 'qwen/qwen3-32b' ? 'selected' : ''}>qwen/qwen3-32b</option>
             </select>
           </div>
@@ -1254,11 +1244,11 @@
 
         <div id="oe-set-openai-wrap" style="display:${provider === 'openai' ? 'block' : 'none'};">
           <div class="oe-field">
-            <label for="oe-set-openai-key">OpenAI API Anahtarı</label>
+            <label for="oe-set-openai-key">${t.lblOpenaiKey}</label>
             <input type="password" class="oe-input" id="oe-set-openai-key" value="${esc(s.openaiApiKey || '')}" placeholder="sk-..." />
           </div>
           <div class="oe-field">
-            <label for="oe-set-openai-model">OpenAI Modeli</label>
+            <label for="oe-set-openai-model">OpenAI ${t.lblModel}</label>
             <select class="oe-select" id="oe-set-openai-model">
               <option value="gpt-4o-mini" ${oaiModel === 'gpt-4o-mini' ? 'selected' : ''}>gpt-4o-mini</option>
               <option value="gpt-4o" ${oaiModel === 'gpt-4o' ? 'selected' : ''}>gpt-4o</option>
@@ -1267,107 +1257,102 @@
         </div>
 
         <div class="oe-field">
-          <label for="oe-set-annual-km">Yıllık Ortalama Kullanımınız (KM)</label>
+          <label for="oe-set-annual-km">${t.lblAnnualKm}</label>
           <input type="number" class="oe-input" id="oe-set-annual-km" min="2000" max="100000" step="1000" value="${esc(s.annualKm || 15000)}" />
         </div>
 
         <div class="oe-field">
-          <label for="oe-set-theme">Görünüm Teması</label>
+          <label for="oe-set-theme">${t.lblTheme}</label>
           <select class="oe-select" id="oe-set-theme">
-            <option value="dark" ${(s.theme || 'dark') === 'dark' ? 'selected' : ''}>🌙 Siyah Mod (Karanlık)</option>
-            <option value="light" ${s.theme === 'light' ? 'selected' : ''}>☀️ Beyaz Mod (Aydınlık)</option>
+            <option value="dark" ${(s.theme || 'dark') === 'dark' ? 'selected' : ''}>${t.optDark}</option>
+            <option value="light" ${s.theme === 'light' ? 'selected' : ''}>${t.optLight}</option>
           </select>
         </div>
 
         <div class="oe-field">
-          <label for="oe-set-side">Panel Konumu</label>
+          <label for="oe-set-side">${t.lblSide}</label>
           <select class="oe-select" id="oe-set-side">
-            <option value="right" ${(s.panelSide || 'right') === 'right' ? 'selected' : ''}>Sağ Taraf</option>
-            <option value="left" ${s.panelSide === 'left' ? 'selected' : ''}>Sol Taraf</option>
+            <option value="right" ${(s.panelSide || 'right') === 'right' ? 'selected' : ''}>${t.optRight}</option>
+            <option value="left" ${s.panelSide === 'left' ? 'selected' : ''}>${t.optLeft}</option>
           </select>
         </div>
 
         <label class="oe-check">
           <input type="checkbox" id="oe-set-autoopen" ${s.autoOpenPanel !== false ? 'checked' : ''} />
-          <span>İlan açınca yan paneli otomatik aç</span>
+          <span>${t.chkAutoOpen}</span>
         </label>
 
         <button class="oe-btn-primary" id="oe-save-settings-btn" style="width:100%; justify-content:center; padding:9px; margin-top:4px;">
-          💾 Kaydet & AI Analizini Başlat
+          ${t.btnSaveRun}
         </button>
         <button class="oe-btn-secondary" id="oe-open-wizard-btn" style="width:100%; justify-content:center; padding:8px; margin-top:7px;">
-          ✨ Başlangıç Kurulum Sihirbazını Aç
+          ${t.btnOpenWizard}
         </button>
         ${saveFeedback ? `<div style="margin-top:8px; font-size:11.5px; color:#34d399; text-align:center;">${esc(saveFeedback)}</div>` : ''}
       </div>
 
       <div class="oe-card">
-        <h4 class="oe-card-title">💬 Geliştirici & Destek</h4>
+        <h4 class="oe-card-title">${t.devSupportTitle}</h4>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <a class="oe-source-link" href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer">🐙 GitHub (kriyus-del)</a>
-          <a class="oe-source-link" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">📦 Proje Reposu</a>
-          <a class="oe-source-link" href="${buildBugReportUrl(null, null)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; border-color:rgba(248,113,113,0.35); background:rgba(239,68,68,0.1);">🐞 Bug Bildir</a>
+          <a class="oe-source-link" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">${t.devRepo}</a>
+          <a class="oe-source-link" href="${buildBugReportUrl(null, null)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; border-color:rgba(248,113,113,0.35); background:rgba(239,68,68,0.1);">${t.footerBug}</a>
         </div>
       </div>
     `;
   }
 
-  function renderLoadingView(listing, mtv) {
+  function renderLoadingView(listing, mtv, t) {
     return `
       <div class="oe-card" style="text-align:center; padding:24px 16px;">
         <div style="display:inline-flex; width:46px; height:46px; border-radius:50%; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.4); align-items:center; justify-content:center; margin-bottom:12px;">
           <span class="oe-spinner" style="width:22px; height:22px; border-width:3px; border-color:rgba(52,211,153,0.25); border-top-color:#34d399;"></span>
         </div>
-        <div style="font-size:14px; font-weight:800; color:#f8fafc; margin-bottom:5px;">AI İlanı Analiz Ediyor...</div>
-        <div style="font-size:11.5px; color:#94a3b8; line-height:1.45;">
-          Sıfır fiyatı, piyasa değeri, kronik sorunlar, hasar/tramer açıklaması ve alternatif araçlar araştırılıyor.
-        </div>
+        <div style="font-size:14px; font-weight:800; margin-bottom:5px;">${t.loadingTitle}</div>
+        <div style="font-size:11.5px; color:#94a3b8; line-height:1.45;">${t.loadingDesc}</div>
       </div>
 
       <div class="oe-stat-grid">
         <div class="oe-stat">
-          <div class="oe-stat-label">Okunan Fiyat</div>
+          <div class="oe-stat-label">${t.readPrice}</div>
           <div class="oe-stat-val">${fmtTL(listing.priceTL)}</div>
         </div>
         <div class="oe-stat">
-          <div class="oe-stat-label">Okunan KM & Yıl</div>
+          <div class="oe-stat-label">${t.readKmYear}</div>
           <div class="oe-stat-val">${fmtNum(listing.km)} km</div>
-          <div class="oe-stat-sub">${esc(listing.year || '—')} Model</div>
+          <div class="oe-stat-sub">${esc(listing.year || '—')} ${t.modelAgeSuffix}</div>
         </div>
         <div class="oe-stat" style="grid-column:span 2;">
-          <div class="oe-stat-label">6 Aylık Resmi 2026 MTV (Hazır)</div>
-          <div class="oe-stat-val" style="color:#38bdf8;">${fmtTL(mtv?.sixMonthTL)} <span style="font-size:11px; color:#94a3b8; font-weight:500;">(Yıllık ${fmtTL(mtv?.annualTL)})</span></div>
+          <div class="oe-stat-label">${t.readyMtv6}</div>
+          <div class="oe-stat-val" style="color:#38bdf8;">${fmtTL(mtv?.sixMonthTL)} <span style="font-size:11px; color:#94a3b8; font-weight:500;">(${t.statAnnual} ${fmtTL(mtv?.annualTL)})</span></div>
         </div>
       </div>
     `;
   }
 
-  function renderNeedsKeyView(listing, mtv) {
+  function renderNeedsKeyView(listing, mtv, t) {
     return `
       <div class="oe-card" style="border-color:rgba(52,211,153,0.4);">
-        <h4 class="oe-card-title" style="color:#34d399;">🔑 AI Analizi İçin API Anahtarı Girin</h4>
-        <p style="font-size:12px; color:#cbd5e1; margin:0 0 10px; line-height:1.5;">
-          OtoEksper AI tüm puanlama, sıfır fiyat araştırması, kronik sorunlar ve alternatif önerilerini doğrudan yapay zeka ile üretir.
-          Ücretsiz bir <strong>Gemini</strong> veya kartsız ücretsiz <strong>Groq</strong> anahtarı girerek hemen başlatabilirsiniz.
-        </p>
+        <h4 class="oe-card-title" style="color:#34d399;">${t.needKeyTitle}</h4>
+        <p style="font-size:12px; color:#cbd5e1; margin:0 0 10px; line-height:1.5;">${t.needKeyDesc}</p>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-          <a class="oe-source-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">↗ Gemini Anahtarı Al</a>
-          <a class="oe-source-link" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">↗ Groq (Kartsız Ücretsiz) Al</a>
+          <a class="oe-source-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">${t.btnGetGemini}</a>
+          <a class="oe-source-link" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">${t.btnGetGroq}</a>
         </div>
         <button class="oe-btn-primary" id="oe-open-settings-cta" style="width:100%; justify-content:center; padding:9px;">
-          ⚙️ Ayarları Aç ve Anahtar Gir
+          ${t.btnOpenSettingsCta}
         </button>
       </div>
 
       ${mtv ? `
       <div class="oe-card">
-        <h4 class="oe-card-title" style="color:#38bdf8;">🏛️ 2026 Resmi MTV (Anında Hesaplandı)</h4>
+        <h4 class="oe-card-title" style="color:#38bdf8;">${t.mtvInstantTitle}</h4>
         <div class="oe-kv">
-          <span class="oe-kv-k">6 Aylık Taksit (Ocak / Temmuz)</span>
+          <span class="oe-kv-k">${t.mtvJan}</span>
           <span class="oe-kv-v" style="color:#38bdf8;">${fmtTL(mtv.sixMonthTL)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">Yıllık Toplam MTV</span>
+          <span class="oe-kv-k">${t.mtvAnnualTotal}</span>
           <span class="oe-kv-v">${fmtTL(mtv.annualTL)}</span>
         </div>
       </div>` : ''}
@@ -1375,24 +1360,25 @@
   }
 
   function renderDrawerInner(state) {
-    const { listing, report, mtv, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg } = state;
+    const { listing, report, mtv, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg, lang } = state;
+    const t = window.OtoEksperI18n.getStrings(lang);
     const modelJoin = `${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim();
     const carLabel = modelJoin ? `${listing.year || ''} ${modelJoin}`.trim() : (listing.title || String(listing.year || ''));
 
     let bodyHtml = '';
     if (showSettings) {
-      bodyHtml = renderSettingsView(fullSettings, settingsSaveMsg);
+      bodyHtml = renderSettingsView(fullSettings, settingsSaveMsg, t);
     } else if (loadingAi && !report) {
-      bodyHtml = renderLoadingView(listing, mtv);
+      bodyHtml = renderLoadingView(listing, mtv, t);
     } else if (!hasApiKey && !report) {
-      bodyHtml = renderNeedsKeyView(listing, mtv);
+      bodyHtml = renderNeedsKeyView(listing, mtv, t);
     } else if (!report) {
       bodyHtml = `
         ${aiError ? `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>` : ''}
         <div class="oe-card" style="text-align:center; padding:20px 14px;">
-          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">AI Analizi Tamamlanamadı</div>
-          <p style="font-size:11.5px; color:#94a3b8; margin:0 0 12px;">Tekrar deneyebilir veya üstteki ⚙️ Ayarlar'dan sağlayıcı/model değiştirebilirsiniz.</p>
-          <button class="oe-btn-primary" id="oe-retry-ai-btn" style="justify-content:center;">🔄 Tekrar Dene</button>
+          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">${t.aiFailedTitle}</div>
+          <p style="font-size:11.5px; color:#94a3b8; margin:0 0 12px;">${t.aiFailedDesc}</p>
+          <button class="oe-btn-primary" id="oe-retry-ai-btn" style="justify-content:center;">${t.btnRetry}</button>
         </div>
       `;
     } else {
@@ -1400,25 +1386,25 @@
         bodyHtml += `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>`;
       }
 
-      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing);
-      else if (activeTab === 'proscons') bodyHtml += renderProsConsTab(report);
-      else if (activeTab === 'alts') bodyHtml += renderAlternativesTab(report, listing);
-      else if (activeTab === 'cost') bodyHtml += renderCostMtvTab(report, listing);
-      else if (activeTab === 'tools') bodyHtml += renderToolsTab(report, listing, hasApiKey);
+      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing, t);
+      else if (activeTab === 'proscons') bodyHtml += renderProsConsTab(report, t);
+      else if (activeTab === 'alts') bodyHtml += renderAlternativesTab(report, listing, t);
+      else if (activeTab === 'cost') bodyHtml += renderCostMtvTab(report, listing, t);
+      else if (activeTab === 'tools') bodyHtml += renderToolsTab(report, listing, t);
     }
 
     const modeBadge = loadingAi
-      ? `<span class="oe-mode-badge ai">⏳ AI Analiz Ediyor...</span>`
+      ? `<span class="oe-mode-badge ai">${t.modeAnalyzing}</span>`
       : report
-        ? `<span class="oe-mode-badge ai">✨ ${esc(report.providerLabel || 'AI Analizi')}</span>`
-        : `<span class="oe-mode-badge local">🔑 API Anahtarı Bekleniyor</span>`;
+        ? `<span class="oe-mode-badge ai">✨ ${esc(report.providerLabel || t.modeAiLabel)}</span>`
+        : `<span class="oe-mode-badge local">${t.modeWaitingKey}</span>`;
 
     const aiBtnLabel = loadingAi
-      ? `<span class="oe-spinner"></span> Analiz Ediliyor...`
-      : (report ? '🔄 AI Tekrar Analiz Et' : '✨ AI Analizi Başlat');
+      ? `<span class="oe-spinner"></span> ${t.btnAnalyzing}`
+      : (report ? t.btnReanalyze : t.btnStartAi);
 
     const emsalCount = report?.emsalStats?.count ?? state.emsalStats?.count ?? 0;
-    const emsalLabel = emsalCount > 0 ? `🔁 Emsal (Beta) ${emsalCount}` : '🔁 Emsal (Beta)';
+    const emsalLabel = emsalCount > 0 ? `${t.tabEmsal} ${emsalCount}` : t.tabEmsal;
 
     return `
       <div class="oe-header">
@@ -1430,10 +1416,10 @@
           </div>
         </div>
         <div class="oe-header-actions">
-          <button class="oe-icon-btn ${showSettings ? 'active' : ''}" id="oe-settings-btn" title="Ayarlar">⚙️</button>
-          <button class="oe-icon-btn" id="oe-flip-side-btn" title="${panelSide === 'left' ? 'Sağ Tarafa Al' : 'Sol Tarafa Al'}">⇄</button>
-          <button class="oe-icon-btn" id="oe-rescan-btn" title="İlanı Yeniden Analiz Et">↻</button>
-          <button class="oe-icon-btn" id="oe-close-btn" title="Paneli Küçült">✕</button>
+          <button class="oe-icon-btn ${showSettings ? 'active' : ''}" id="oe-settings-btn" title="${t.tipSettings}">⚙️</button>
+          <button class="oe-icon-btn" id="oe-flip-side-btn" title="${panelSide === 'left' ? t.tipFlipRight : t.tipFlipLeft}">⇄</button>
+          <button class="oe-icon-btn" id="oe-rescan-btn" title="${t.tipRescan}">↻</button>
+          <button class="oe-icon-btn" id="oe-close-btn" title="${t.tipClose}">✕</button>
         </div>
       </div>
 
@@ -1446,11 +1432,11 @@
 
       ${report ? `
       <div class="oe-tabs">
-        <button class="oe-tab ${!showSettings && activeTab === 'overview' ? 'active' : ''}" data-tab="overview">📊 Özet</button>
-        <button class="oe-tab ${!showSettings && activeTab === 'proscons' ? 'active' : ''}" data-tab="proscons">⚖️ Karar</button>
+        <button class="oe-tab ${!showSettings && activeTab === 'overview' ? 'active' : ''}" data-tab="overview">${t.tabOverview}</button>
+        <button class="oe-tab ${!showSettings && activeTab === 'proscons' ? 'active' : ''}" data-tab="proscons">${t.tabDecision}</button>
         <button class="oe-tab oe-tab-wide ${!showSettings && activeTab === 'alts' ? 'active' : ''}" data-tab="alts">${emsalLabel}</button>
-        <button class="oe-tab ${!showSettings && activeTab === 'cost' ? 'active' : ''}" data-tab="cost">🏛️ MTV</button>
-        <button class="oe-tab ${!showSettings && activeTab === 'tools' ? 'active' : ''}" data-tab="tools">🤝 Teklif</button>
+        <button class="oe-tab ${!showSettings && activeTab === 'cost' ? 'active' : ''}" data-tab="cost">${t.tabMtv}</button>
+        <button class="oe-tab ${!showSettings && activeTab === 'tools' ? 'active' : ''}" data-tab="tools">${t.tabOffer}</button>
       </div>` : ''}
 
       <div class="oe-body">${bodyHtml}</div>
@@ -1458,13 +1444,13 @@
       <div class="oe-footer" style="flex-direction:column; align-items:stretch; gap:7px;">
         ${report ? `
         <button class="oe-btn-secondary" id="oe-save-compare-btn" style="width:100%; justify-content:center;">
-          ${savedCompare ? '✅ Karşılaştırmaya Kaydedildi' : '⭐ Karşılaştırmaya Ekle'}
+          ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
         </button>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
-          <span>OtoEksper AI v1.1 • 2026 MTV</span>
+          <span>OtoEksper AI v1.2 • 2026 MTV</span>
           <div style="display:flex; gap:10px; align-items:center;">
-            <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">🐙 GitHub</a>
-            <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">🐞 Bug Bildir</a>
+            <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.footerGithub}</a>
+            <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">${t.footerBug}</a>
           </div>
         </div>
       </div>

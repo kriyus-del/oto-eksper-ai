@@ -554,7 +554,8 @@
    * Arama sonuçlarındaki her ilanı kendi model yılı grubundaki (±1 veya ±2 yaş)
    * emsallerin medyan fiyatıyla kıyaslayarak fırsat / piyasa / pahalı rozeti üretir.
    */
-  function evaluateSearchDeals(items = [], currentYear = 2026) {
+  function evaluateSearchDeals(items = [], currentYear = 2026, lang = 'tr') {
+    const isEn = lang === 'en';
     const valid = items.filter(it => it && it.priceTL >= 50000);
     const yearsPresent = valid.map(it => it.year).filter(y => y >= 1980);
     const yearSpan = yearsPresent.length ? (Math.max(...yearsPresent) - Math.min(...yearsPresent)) : 99;
@@ -576,7 +577,7 @@
 
       if (peers.length < 3 && valid.length >= 4 && yearSpan <= 4) {
         peers = valid;
-        peerLabel = 'Bu sayfa';
+        peerLabel = isEn ? 'This page' : 'Bu sayfa';
       }
 
       let priceBadge = null;
@@ -584,30 +585,43 @@
         const medianPrice = calcMedian(peers.map(p => p.priceTL));
         const diffTL = item.priceTL - medianPrice;
         const diffPct = Math.round((diffTL / medianPrice) * 100);
-        const tooltip = `${peerLabel} (${peers.length} benzer ilan) medyanı: ${medianPrice.toLocaleString('tr-TR')} TL | Fark: ${diffTL >= 0 ? '+' : ''}${diffTL.toLocaleString('tr-TR')} TL (%${diffPct >= 0 ? '+' : ''}${diffPct})`;
+        const tooltip = isEn
+          ? `${peerLabel} (${peers.length} comps) median: ${medianPrice.toLocaleString('en-US')} TL | Diff: ${diffTL >= 0 ? '+' : ''}${diffTL.toLocaleString('en-US')} TL (${diffPct >= 0 ? '+' : ''}${diffPct}%)`
+          : `${peerLabel} (${peers.length} benzer ilan) medyanı: ${medianPrice.toLocaleString('tr-TR')} TL | Fark: ${diffTL >= 0 ? '+' : ''}${diffTL.toLocaleString('tr-TR')} TL (%${diffPct >= 0 ? '+' : ''}${diffPct})`;
 
         if (diffPct <= -10) {
-          priceBadge = { tier: 'hot', label: `🔥 Fırsat (%${Math.abs(diffPct)} Ucuz)`, bg: '#059669', color: '#ffffff', border: '#10b981', diffPct, medianPrice, tooltip };
+          priceBadge = { tier: 'hot', label: isEn ? `🔥 Great Deal (-${Math.abs(diffPct)}%)` : `🔥 Fırsat (%${Math.abs(diffPct)} Ucuz)`, bg: '#059669', color: '#ffffff', border: '#10b981', diffPct, medianPrice, tooltip };
         } else if (diffPct <= -4) {
-          priceBadge = { tier: 'good', label: `✅ Uygun (-%${Math.abs(diffPct)})`, bg: '#ecfdf5', color: '#047857', border: '#6ee7b7', diffPct, medianPrice, tooltip };
+          priceBadge = { tier: 'good', label: isEn ? `✅ Good (-${Math.abs(diffPct)}%)` : `✅ Uygun (-%${Math.abs(diffPct)})`, bg: '#ecfdf5', color: '#047857', border: '#6ee7b7', diffPct, medianPrice, tooltip };
         } else if (diffPct <= 5) {
-          priceBadge = { tier: 'fair', label: '⚖️ Piyasa', bg: '#f1f5f9', color: '#334155', border: '#cbd5e1', diffPct, medianPrice, tooltip };
+          priceBadge = { tier: 'fair', label: isEn ? '⚖️ Market' : '⚖️ Piyasa', bg: '#f1f5f9', color: '#334155', border: '#cbd5e1', diffPct, medianPrice, tooltip };
         } else if (diffPct <= 14) {
-          priceBadge = { tier: 'high', label: `⬆️ +%${diffPct} Pahalı`, bg: '#fffbeb', color: '#b45309', border: '#fcd34d', diffPct, medianPrice, tooltip };
+          priceBadge = { tier: 'high', label: isEn ? `⬆️ +${diffPct}% High` : `⬆️ +%${diffPct} Pahalı`, bg: '#fffbeb', color: '#b45309', border: '#fcd34d', diffPct, medianPrice, tooltip };
         } else {
-          priceBadge = { tier: 'overpriced', label: `🔴 +%${diffPct} Pahalı`, bg: '#fef2f2', color: '#b91c1c', border: '#fca5a5', diffPct, medianPrice, tooltip };
+          priceBadge = { tier: 'overpriced', label: isEn ? `🔴 +${diffPct}% High` : `🔴 +%${diffPct} Pahalı`, bg: '#fef2f2', color: '#b91c1c', border: '#fca5a5', diffPct, medianPrice, tooltip };
         }
       }
 
-      // KM / Yaş mini rozeti
       let kmBadge = null;
       if (item.km > 0 && item.year >= 1980) {
         const age = Math.max(1, currentYear - item.year + 1);
         const kmPerYear = Math.round(item.km / age);
         if (item.km <= 60000 && kmPerYear <= 11000 && age >= 3) {
-          kmBadge = { label: '✨ Düşük KM', bg: '#eff6ff', color: '#1d4ed8', border: '#93c5fd', tooltip: `Yıllık ortalama ~${kmPerYear.toLocaleString('tr-TR')} km` };
+          kmBadge = {
+            label: isEn ? '✨ Low KM' : '✨ Düşük KM',
+            bg: '#eff6ff',
+            color: '#1d4ed8',
+            border: '#93c5fd',
+            tooltip: isEn ? `Avg ~${kmPerYear.toLocaleString('en-US')} km/year` : `Yıllık ortalama ~${kmPerYear.toLocaleString('tr-TR')} km`
+          };
         } else if (item.km >= 240000) {
-          kmBadge = { label: '⚠️ Yüksek KM', bg: '#fff7ed', color: '#c2410c', border: '#fdba74', tooltip: `Toplam ${item.km.toLocaleString('tr-TR')} km (yıllık ~${kmPerYear.toLocaleString('tr-TR')} km)` };
+          kmBadge = {
+            label: isEn ? '⚠️ High KM' : '⚠️ Yüksek KM',
+            bg: '#fff7ed',
+            color: '#c2410c',
+            border: '#fdba74',
+            tooltip: isEn ? `Total ${item.km.toLocaleString('en-US')} km (~${kmPerYear.toLocaleString('en-US')} km/yr)` : `Toplam ${item.km.toLocaleString('tr-TR')} km (yıllık ~${kmPerYear.toLocaleString('tr-TR')} km)`
+          };
         }
       }
 
