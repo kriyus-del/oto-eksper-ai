@@ -23,3 +23,14 @@
 ```bash
 deno run --allow-read tests/verify.mjs
 ```
+
+---
+
+## Yasal Uyarı ve Sorumluluk Reddi
+
+- **Bağımsız Proje:** OtoEksper AI tamamen bağımsız ve açık kaynaklı bir tarayıcı eklentisidir. **Sahibinden.com**, **Arabam.com**, **Gelir İdaresi Başkanlığı (GİB)** veya eklentide adı geçen herhangi bir otomobil markası ya da yapay zeka sağlayıcısı ile hiçbir resmi bağı, ortaklığı veya sponsorluğu bulunmamaktadır. Tüm marka, logo ve ticari unvanların hakları ilgili sahiplerine aittir.
+- **Bilgilendirme Amaçlıdır:** Eklentinin ürettiği 100 üzerinden puanlar, yapay zeka yorumları, sıfır/ikinci el fiyat tahminleri, emsal/fırsat rozetleri, kronik sorun uyarıları, sahip olma maliyeti ve MTV hesaplamaları **yalnızca ön bilgilendirme amaçlıdır**; resmi ekspertiz, mali müşavirlik, hukuki tavsiye veya alım-satım garantisi niteliği taşımaz.
+- **Sorumluluk Reddi:** Bu eklentinin kullanımından, sunulan verilerdeki olası eksiklik/hatalardan, üçüncü taraf AI çıktılarından veya bu verilere dayanarak verilecek araç alım-satım kararlarından doğabilecek hiçbir maddi veya manevi zarardan geliştirici(ler) sorumlu tutulamaz. Tüm sorumluluk kullanıcıya aittir.
+- **Resmi Teyit Önerisi:** Herhangi bir araç satın almadan önce **TSE belgeli kurumsal ekspertiz**, **5664 SMS Tramer / Hasar sorgusu**, **TÜVTÜRK / HGS kilometre geçmişi** ve **GİB Dijital Vergi Dairesi** üzerinden resmi MTV doğrulaması yapılması önemle tavsiye edilir.
+- **Veri Gizliliği & API Kullanımı:** Girilen API anahtarları yalnızca kullanıcının kendi tarayıcısında (`chrome.storage.local`) saklanır. Üçüncü taraf AI API kullanımlarından doğabilecek kota veya ücretlendirmeler kullanıcının kendi sorumluluğundadır.
+
