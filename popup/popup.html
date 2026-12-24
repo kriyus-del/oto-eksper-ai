@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OtoEksper AI</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo">🚗</div>
+      <div>
+        <h1>OtoEksper AI</h1>
+        <p>Sahibinden & Arabam İlan Analizörü</p>
+      </div>
+    </div>
+    <span class="badge" id="api-status-badge">Anahtar Gerekli</span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="compare">⭐ Karşılaştır</button>
+    <button class="tab" data-tab="mtv">🏛️ 2026 MTV</button>
+    <button class="tab" data-tab="settings">⚙️ Ayarlar</button>
+  </nav>
+
+  <main class="content">
+    <!-- KARŞILAŞTIRMA SEKMESİ -->
+    <section id="tab-compare" class="panel active">
+      <div class="section-head">
+        <span>Kaydedilen İlanlar (<strong id="compare-count">0</strong>)</span>
+        <span class="hint">Puana göre sıralı</span>
+      </div>
+      <div id="compare-list" class="compare-list"></div>
+    </section>
+
+    <!-- 2026 MTV HESAPLAYICI SEKMESİ -->
+    <section id="tab-mtv" class="panel">
+      <div class="card">
+        <div class="field-row">
+          <label for="mtv-year">Model Yılı</label>
+          <input type="number" id="mtv-year" min="1985" max="2026" value="2023" />
+        </div>
+        <div class="field-row">
+          <label for="mtv-fuel">Yakıt / Tip</label>
+          <select id="mtv-fuel">
+            <option value="Benzin">Benzin / Dizel / LPG / Hibrit</option>
+            <option value="Elektrik">Tam Elektrikli (EV — %25 Tarife)</option>
+          </select>
+        </div>
+        <div class="field-row" id="mtv-cc-row">
+          <label for="mtv-cc">Motor Hacmi (cc)</label>
+          <select id="mtv-cc">
+            <option value="1200">1300 cc ve altı (1.0 - 1.2 - 1.3 Multijet)</option>
+            <option value="1598" selected>1301 - 1600 cc (1.3 TCe - 1.4 - 1.5 - 1.6)</option>
+            <option value="1798">1601 - 1800 cc</option>
+            <option value="1998">1801 - 2000 cc</option>
+            <option value="2498">2001 - 2500 cc</option>
+            <option value="2998">2501 - 3000 cc</option>
+            <option value="3498">3001 - 3500 cc</option>
+            <option value="3998">3501 - 4000 cc</option>
+            <option value="4500">4001 cc ve üzeri</option>
+          </select>
+        </div>
+        <div class="field-row hidden" id="mtv-kw-row">
+          <label for="mtv-kw">Motor Gücü (kW)</label>
+          <input type="number" id="mtv-kw" min="30" max="600" value="160" />
+        </div>
+        <div class="field-row" id="mtv-matrah-row">
+          <label for="mtv-matrah">Taşıt Değeri (Matrah Dilimi)</label>
+          <select id="mtv-matrah">
+            <option value="250000">Alt Dilim (≤ 309.100 TL)</option>
+            <option value="420000">Orta Dilim (309.100 - 541.500 TL)</option>
+            <option value="950000" selected>Üst Dilim (> 541.500 TL / Çoğu 2022+ Araç)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mtv-result" id="mtv-result">
+        <div class="mtv-big-row">
+          <div>
+            <div class="mtv-label">6 Aylık Taksit (Ocak / Temmuz)</div>
+            <div class="mtv-amount" id="mtv-six">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="mtv-label">Yıllık Toplam</div>
+            <div class="mtv-annual" id="mtv-annual">—</div>
+          </div>
+        </div>
+        <div class="mtv-meta" id="mtv-meta"></div>
+      </div>
+    </section>
+
+    <!-- AYARLAR SEKMESİ -->
+    <section id="tab-settings" class="panel">
+      <div class="card">
+        <div class="field-row">
+          <label for="set-provider">AI Analiz Sağlayıcısı</label>
+          <select id="set-provider">
+            <option value="gemini">Gemini + Google Arama</option>
+            <option value="groq">Groq — Llama 3.3 70B (Ücretsiz • Kartsız • Çok Hızlı)</option>
+            <option value="openai">OpenAI (GPT-4o / 4o-mini)</option>
+          </select>
+        </div>
+
+        <div id="gemini-fields">
+          <div class="field-row">
+            <label for="set-gemini-key">
+              Gemini API Anahtarı
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Al ↗</a>
+            </label>
+            <input type="password" id="set-gemini-key" placeholder="AIzaSy..." />
+          </div>
+          <div class="field-row">
+            <label for="set-gemini-model">Gemini Modeli</label>
+            <select id="set-gemini-model">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Önerilen • Hızlı)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Gelişmiş Flash)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+              <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Derin Analiz)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="groq-fields" class="hidden">
+          <div class="field-row">
+            <label for="set-groq-key">
+              Groq API Anahtarı (Kartsız Ücretsiz)
+              <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Ücretsiz Al ↗</a>
+            </label>
+            <input type="password" id="set-groq-key" placeholder="gsk_..." />
+          </div>
+          <div class="field-row">
+            <label for="set-groq-model">Groq Modeli</label>
+            <select id="set-groq-model">
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Önerilen)</option>
+              <option value="qwen/qwen3-32b">qwen/qwen3-32b</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="openai-fields" class="hidden">
+          <div class="field-row">
+            <label for="set-openai-key">OpenAI API Anahtarı</label>
+            <input type="password" id="set-openai-key" placeholder="sk-..." />
+          </div>
+          <div class="field-row">
+            <label for="set-openai-model">OpenAI Modeli</label>
+            <select id="set-openai-model">
+              <option value="gpt-4o-mini">gpt-4o-mini</option>
+              <option value="gpt-4o">gpt-4o</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="set-theme">Görünüm Teması</label>
+          <select id="set-theme">
+            <option value="dark">🌙 Siyah Mod (Karanlık)</option>
+            <option value="light">☀️ Beyaz Mod (Aydınlık)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="set-annual-km">Yıllık Ortalama Kullanımınız (KM)</label>
+          <input type="number" id="set-annual-km" min="2000" max="100000" step="1000" value="15000" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="set-autoopen" checked />
+          <span>İlan açınca yan paneli otomatik aç</span>
+        </label>
+
+        <button class="btn-save" id="btn-save-settings">💾 Ayarları Kaydet</button>
+        <button class="btn-secondary" id="btn-open-onboarding">✨ Başlangıç Ekranını Aç</button>
+        <div class="save-msg" id="save-msg"></div>
+      </div>
+
+      <p class="privacy-note">
+        🔒 API anahtarınız yalnızca kendi tarayıcınızda (<code>chrome.storage.local</code>) saklanır ve başka hiçbir sunucuya gönderilmez.
+      </p>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

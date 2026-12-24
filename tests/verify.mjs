@@ -1,0 +1,167 @@
+/**
+ * OtoEksper AI — Otomatik Doğrulama Testleri
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { calculateMtv2026 } from '../lib/mtv.js';
+import { analyzeListingLocally, extractTramerAmount } from '../lib/analyzer.js';
+import { parseJsonFromModelText } from '../lib/aiService.js';
+import { findMatchingEmsals, buildLocalAlternatives } from '../lib/emsal.js';
+
+const require = createRequire(import.meta.url);
+const extractors = require('../content/extractors.js');
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+// 1. Manifest ve tüm referans dosyaların varlığı
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+assert.equal(manifest.manifest_version, 3, 'Manifest V3 olmalı');
+const requiredFiles = [
+  manifest.background.service_worker,
+  manifest.action.default_popup,
+  ...Object.values(manifest.icons),
+  ...manifest.content_scripts[0].js
+];
+for (const rel of requiredFiles) {
+  const full = path.join(ROOT, rel);
+  assert.ok(fs.existsSync(full), `Eksik dosya: ${rel}`);
+}
+console.log('✅ 1. Manifest V3 ve tüm dosyalar doğrulandı.');
+
+// 2. 2026 GİB Resmi MTV Doğrulamaları
+// 2024 model (3 yaş -> 1-3 yaş grubu), 1598 cc, matrah <= 309.100 TL -> yıllık 10.016 TL, 6 aylık 5.008 TL
+const mtv1 = calculateMtv2026({ modelYear: 2024, engineCc: 1598, explicitMatrahTL: 250000 });
+assert.equal(mtv1.annualTL, 10016);
+assert.equal(mtv1.sixMonthTL, 5008);
+
+// 2024 model (3 yaş -> 1-3 yaş), 1598 cc, matrah > 541.500 TL -> yıllık 12.028 TL, 6 aylık 6.014 TL
+const mtv2 = calculateMtv2026({ modelYear: 2024, engineCc: 1598, explicitMatrahTL: 750000 });
+assert.equal(mtv2.annualTL, 12028);
+assert.equal(mtv2.sixMonthTL, 6014);
+
+// 2015 model (12 yaş -> 12-15 yaş, I/A tarife), 1600 cc -> yıllık 3.077 TL
+const mtv3 = calculateMtv2026({ modelYear: 2015, engineCc: '1301 - 1600 cm3' });
+assert.equal(mtv3.annualTL, 3077);
+assert.equal(mtv3.sixMonthTL, 1539);
+assert.equal(mtv3.isEstimatedMatrah, false);
+
+// Elektrikli 2024 model Togg T10X (160 kW -> 151-180 kW dilimi, 1-3 yaş, üst matrah 70.018 * 0.25 = 17.505 TL)
+const mtvEv = calculateMtv2026({ modelYear: 2024, fuelType: 'Elektrik', powerHpOrKw: '160 kW', explicitMatrahTL: 2200000 });
+assert.equal(mtvEv.isElectric, true);
+assert.equal(mtvEv.annualTL, Math.round(70018 * 0.25));
+assert.equal(mtvEv.sixMonthTL, Math.round(Math.round(70018 * 0.25) / 2));
+console.log('✅ 2. 2026 GİB MTV hesapları (I, I/A, Elektrikli, 6 aylık taksit) doğrulandı.');
+
+// 3. Puanlama Motoru — Temiz & Uygun Fiyatlı Corolla vs Ağır Hasarlı Riskli Araç
+const cleanCorolla = {
+  site: 'sahibinden',
+  url: 'https://www.sahibinden.com/ilan/vasita-otomobil-toyota-test/detay',
+  title: 'İLK SAHİBİNDEN HATASIZ BOYASIZ YETKİLİ SERVİS BAKIMLI COROLLA',
+  brand: 'Toyota',
+  series: 'Corolla',
+  model: '1.5 Dream Multidrive S',
+  year: 2022,
+  km: 48000,
+  priceTL: 1220000,
+  fuelType: 'Benzin',
+  gearType: 'Otomatik',
+  engineCc: '1301 - 1600 cm3',
+  heavyDamage: 'Hayır',
+  description: 'İlk sahibinden kapalı garaj arabası. Hatasız boyasız değişensiz tramersiz. Tüm bakımları yetkili serviste yapıldı. Ağır hasar kesinlikle yoktur, şase podye orijinal.'
+};
+const cleanReport = analyzeListingLocally(cleanCorolla);
+assert.equal(cleanReport.categories.length, 6);
+assert.equal(
+  cleanReport.categories.reduce((s, c) => s + c.score, 0),
+  cleanReport.overallScore,
+  'Kategori toplamı genel puana eşit olmalı'
+);
+assert.ok(cleanReport.overallScore >= 78, `Temiz Corolla yüksek puan almalı (aldı: ${cleanReport.overallScore})`);
+assert.equal(cleanReport.redFlags.length, 0, 'Olumsuz ifadeler ("ağır hasar yoktur") kırmızı bayrak tetiklememeli');
+
+const riskyCar = {
+  site: 'arabam',
+  url: 'https://www.arabam.com/ilan/test',
+  title: 'ACİL SATILIK 2019 PEUGEOT 2008 1.2 PURETECH',
+  brand: 'Peugeot',
+  series: '2008',
+  model: '1.2 PureTech Active',
+  year: 2019,
+  km: 215000,
+  priceTL: 1090000,
+  fuelType: 'Benzin',
+  gearType: 'Otomatik',
+  engineCc: '1199 cc',
+  heavyDamage: 'Evet',
+  description: 'Araç ağır hasar kayıtlıdır, sağ podye işlemli ve yolcu airbag tamirlidir. 380.000 TL tramer vardır. 3 parça değişen 4 parça boya mevcut.'
+};
+const riskyReport = analyzeListingLocally(riskyCar);
+assert.ok(riskyReport.overallScore <= 52, `Ağır hasarlı/podye/airbag araç düşük puan almalı (aldı: ${riskyReport.overallScore})`);
+assert.ok(riskyReport.redFlags.length >= 2, 'Kırmızı bayraklar yakalanmalı');
+assert.equal(extractTramerAmount(riskyCar.description), 380000, 'Tramer tutarı doğru parse edilmeli');
+assert.ok(riskyReport.chronicIssues.some(c => /PureTech|ıslak triger/i.test(c)), '1.2 PureTech kroniği tespit edilmeli');
+console.log(`✅ 3. Puanlama motoru doğrulandı (Temiz Corolla: ${cleanReport.overallScore}/100 vs Riskli Araç: ${riskyReport.overallScore}/100).`);
+
+// 4. Extractors yardımcı doğrulamaları
+assert.equal(extractors.parseTurkishNumber('1.485.000 TL'), 1485000);
+assert.equal(extractors.parseTurkishNumber('112.500 km'), 112500);
+assert.equal(extractors.detectSite('https://www.sahibinden.com/ilan/vasita-otomobil-abc/detay'), 'sahibinden');
+assert.equal(extractors.detectSite('https://www.arabam.com/ilan/galeriden-satilik-abc/12345'), 'arabam');
+console.log('✅ 4. Extractor sayı ayrıştırma ve site algılama doğrulandı.');
+
+// 5. LLM bozuk JSON (kaçışsız satır sonu / tab / kontrol karakteri) onarma testi
+const brokenLlmResponse = '```json\n{\n  "overallScore": 81,\n  "summary": "Birinci satır\nİkinci satır\tsekme\u0007zil",\n  "pros": ["Temiz araç",],\n}\n```';
+const parsedObj = parseJsonFromModelText(brokenLlmResponse);
+assert.equal(parsedObj.overallScore, 81);
+assert.ok(parsedObj.summary.includes('İkinci satır'));
+assert.equal(parsedObj.pros.length, 1);
+console.log('✅ 5. Bozuk LLM JSON (kontrol karakteri & fazla virgül) onarımı doğrulandı.');
+
+// 6. Gerçek Emsal Eşleştirme & Aynı Bütçeye Alternatif Araç Testi
+const mercListing = {
+  site: 'sahibinden',
+  listingId: '1355578865',
+  url: 'https://www.sahibinden.com/ilan/vasita-otomobil-mercedes-1355578865/detay',
+  title: '2017 MERCEDES C 180 AMG',
+  brand: 'Mercedes-Benz',
+  series: 'C Serisi',
+  model: 'C 180 AMG',
+  year: 2017,
+  km: 145000,
+  priceTL: 2089000
+};
+const mockMarketCache = [
+  { id: 'shb_1', site: 'sahibinden', url: 'https://www.sahibinden.com/ilan/1', title: '2017 Mercedes C 180 AMG Temiz', modelText: 'Mercedes-Benz C Serisi C 180 AMG', year: 2017, km: 120000, priceTL: 1920000 },
+  { id: 'shb_2', site: 'sahibinden', url: 'https://www.sahibinden.com/ilan/2', title: '2016 Mercedes C 180 AMG', modelText: 'Mercedes-Benz C Serisi C 180 AMG', year: 2016, km: 155000, priceTL: 1850000 },
+  { id: 'shb_3', site: 'sahibinden', url: 'https://www.sahibinden.com/ilan/3', title: '2018 Mercedes C 180 AMG', modelText: 'Mercedes-Benz C Serisi C 180 AMG', year: 2018, km: 110000, priceTL: 2150000 },
+  { id: 'shb_other', site: 'sahibinden', url: 'https://www.sahibinden.com/ilan/4', title: '2023 Fiat Egea 1.4', modelText: 'Fiat Egea 1.4 Fire', year: 2023, km: 35000, priceTL: 980000 }
+];
+const emsalStats = findMatchingEmsals(mercListing, mockMarketCache);
+assert.equal(emsalStats.count, 3, 'Sadece 3 Mercedes C 180 emsali eşleşmeli (Fiat Egea dışlanmalı)');
+assert.equal(emsalStats.minPriceTL, 1850000);
+assert.ok(emsalStats.diffFromAvgPct > 0, '2.089M ilan emsal ortalamasından pahalı çıkmalı');
+assert.ok(emsalStats.betterDeals.length >= 2, 'Daha ucuz 2 emsal listelenmeli');
+
+const alts = buildLocalAlternatives(mercListing);
+assert.equal(alts.length, 3, 'Aynı bütçeye 3 alternatif araç önerilmeli');
+assert.ok(alts.every(a => a.links.sahibindenUrl && a.links.arabamUrl), 'Her alternatifin Sahibinden ve Arabam linki olmalı');
+console.log(`✅ 6. Emsal (${emsalStats.count} adet, fark %+${emsalStats.diffFromAvgPct}) & 3 alternatif (${alts.map(a => a.carName).join(', ')}) doğrulandı.`);
+
+// 7. Arama Sonuçları Otomatik Fırsat Rozeti Testi
+const searchRows = [
+  { id: '1', year: 2020, km: 52000, priceTL: 1020000 }, // Fırsat (~%15 ucuz) + Düşük KM
+  { id: '2', year: 2020, km: 95000, priceTL: 1180000 }, // Piyasa
+  { id: '3', year: 2021, km: 80000, priceTL: 1210000 }, // Piyasa
+  { id: '4', year: 2019, km: 260000, priceTL: 1420000 } // Pahalı + Yüksek KM
+];
+const evals = extractors.evaluateSearchDeals(searchRows, 2026);
+assert.equal(evals[0].priceBadge.tier, 'hot', 'Ucuz ilan Fırsat rozeti almalı');
+assert.equal(evals[0].kmBadge.label, '✨ Düşük KM', 'Düşük KM rozeti çıkmalı');
+assert.equal(evals[1].priceBadge.tier, 'fair', 'Medyana yakın ilan Piyasa rozeti almalı');
+assert.equal(evals[3].priceBadge.tier, 'overpriced', 'Pahalı ilan kırmızı Pahalı rozeti almalı');
+assert.equal(evals[3].kmBadge.label, '⚠️ Yüksek KM', '260.000 km Yüksek KM rozeti almalı');
+console.log('✅ 7. Arama sonuçları fırsat & KM rozeti hesaplaması doğrulandı.');
+
+console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');

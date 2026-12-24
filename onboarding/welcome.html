@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OtoEksper AI — Hoş Geldiniz & Kurulum</title>
+  <link rel="stylesheet" href="welcome.css" />
+</head>
+<body class="theme-dark">
+  <div class="shell">
+    <header class="hero">
+      <div class="brand-badge">
+        <span class="logo">🚗</span>
+        <div>
+          <h1>OtoEksper AI'a Hoş Geldiniz</h1>
+          <p>Sahibinden.com & Arabam.com için Yapay Zeka İlan Analizörü ve 2026 MTV Hesaplayıcı</p>
+        </div>
+      </div>
+
+      <div class="stepper" id="stepper">
+        <div class="step-pill active" data-step="1"><span>1</span> Tema Seçimi</div>
+        <div class="step-line"></div>
+        <div class="step-pill" data-step="2"><span>2</span> AI Seçimi</div>
+        <div class="step-line"></div>
+        <div class="step-pill" data-step="3"><span>3</span> API Anahtarı</div>
+      </div>
+    </header>
+
+    <main class="card">
+      <!-- ADIM 1: TEMA SEÇİMİ -->
+      <section class="step-panel active" id="step-1">
+        <h2>Görünüm Temanızı Seçin</h2>
+        <p class="subtitle">Eklenti yan paneli ve açılır menü seçtiğiniz temada çalışır. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.</p>
+
+        <div class="theme-grid">
+          <button type="button" class="theme-card selected" data-theme="dark" id="pick-dark">
+            <div class="preview preview-dark">
+              <div class="pv-top"><span>🚗 OtoEksper AI</span><span class="pv-score">84</span></div>
+              <div class="pv-bar"><i style="width:82%"></i></div>
+              <div class="pv-lines"><i></i><i style="width:70%"></i></div>
+            </div>
+            <div class="theme-meta">
+              <strong>🌙 Siyah Mod (Karanlık)</strong>
+              <span>Göz yormayan modern koyu arayüz</span>
+            </div>
+          </button>
+
+          <button type="button" class="theme-card" data-theme="light" id="pick-light">
+            <div class="preview preview-light">
+              <div class="pv-top"><span>🚗 OtoEksper AI</span><span class="pv-score">84</span></div>
+              <div class="pv-bar"><i style="width:82%"></i></div>
+              <div class="pv-lines"><i></i><i style="width:70%"></i></div>
+            </div>
+            <div class="theme-meta">
+              <strong>☀️ Beyaz Mod (Aydınlık)</strong>
+              <span>Sahibinden & Arabam ile uyumlu ferah görünüm</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="actions end">
+          <button type="button" class="btn-primary" id="next-1">Devam Et: AI Seçimi →</button>
+        </div>
+      </section>
+
+      <!-- ADIM 2: AI SAĞLAYICI SEÇİMİ -->
+      <section class="step-panel" id="step-2">
+        <h2>Yapay Zeka Sağlayıcınızı Seçin</h2>
+        <p class="subtitle">İlanları 100 üzerinden puanlayacak, kronik sorunları ve alternatif araçları araştıracak AI motorunu seçin.</p>
+
+        <div class="provider-grid">
+          <button type="button" class="provider-card selected" data-provider="gemini">
+            <div class="prov-head">
+              <strong>✨ Google Gemini</strong>
+              <span class="tag tag-green">Google Aramalı</span>
+            </div>
+            <p>Canlı Google aramasıyla güncel 2026 sıfır fiyatlarını ve kaynaklarını getirebilir.</p>
+          </button>
+
+          <button type="button" class="provider-card" data-provider="groq">
+            <div class="prov-head">
+              <strong>⚡ Groq (Llama 3.3 70B)</strong>
+              <span class="tag tag-blue">Kartsız Ücretsiz</span>
+            </div>
+            <p>Kredi kartı istemez, 30 saniyede ücretsiz anahtar alınır ve çok hızlı analiz yapar.</p>
+          </button>
+
+          <button type="button" class="provider-card" data-provider="openai">
+            <div class="prov-head">
+              <strong>🧠 OpenAI (GPT-4o)</strong>
+              <span class="tag tag-amber">Pro Seçenek</span>
+            </div>
+            <p>Mevcut OpenAI API krediniz varsa GPT-4o / GPT-4o-mini ile analiz yapabilirsiniz.</p>
+          </button>
+        </div>
+
+        <div class="field-box">
+          <label for="onb-model">Model Seçimi</label>
+          <select id="onb-model"></select>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back-2">← Geri</button>
+          <button type="button" class="btn-primary" id="next-2">Devam Et: API Anahtarı →</button>
+        </div>
+      </section>
+
+      <!-- ADIM 3: API ANAHTARI -->
+      <section class="step-panel" id="step-3">
+        <h2 id="step3-title">API Anahtarınızı Ekleyin</h2>
+        <p class="subtitle" id="step3-desc">Anahtarınız yalnızca kendi tarayıcınızda saklanır, başka hiçbir sunucuya gönderilmez.</p>
+
+        <div class="guide-box" id="key-guide"></div>
+
+        <div class="field-box">
+          <label for="onb-apikey">API Anahtarı</label>
+          <div class="input-wrap">
+            <input type="password" id="onb-apikey" placeholder="API anahtarınızı buraya yapıştırın..." autocomplete="off" />
+            <button type="button" class="toggle-eye" id="toggle-eye" title="Göster / Gizle">👁️</button>
+          </div>
+        </div>
+
+        <div class="field-box">
+          <label for="onb-side">Yan Panel Açılış Konumu</label>
+          <select id="onb-side">
+            <option value="right" selected>Sağ Taraf (Önerilen)</option>
+            <option value="left">Sol Taraf</option>
+          </select>
+        </div>
+
+        <div class="status-msg" id="onb-status"></div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back-3">← Geri</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" id="skip-key">Şimdilik Geç</button>
+            <button type="button" class="btn-primary" id="finish-btn">🚀 Kaydet & Kurulumu Tamamla</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAMAMLANDI EKRANI -->
+      <section class="step-panel" id="step-done">
+        <div class="done-box">
+          <div class="done-icon">🎉</div>
+          <h2>OtoEksper AI Hazır!</h2>
+          <p class="subtitle">Artık Sahibinden.com veya Arabam.com'da herhangi bir araç ilanına girdiğinizde yan panel otomatik açılıp aracın 2026 6 aylık MTV'sini, 100 üzerinden puanını, alınır/alınmaz analizini ve alternatiflerini gösterecek.</p>
+          <div class="launch-links">
+            <a href="https://www.sahibinden.com/otomobil" target="_blank" rel="noopener" class="btn-primary">🚘 Sahibinden Otomobil'e Git</a>
+            <a href="https://www.arabam.com/ikinci-el/otomobil" target="_blank" rel="noopener" class="btn-secondary">🚘 Arabam.com'a Git</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      🔒 Verileriniz cihazınızda kalır • Ayarları istediğiniz zaman paneldeki <strong>⚙️</strong> simgesinden değiştirebilirsiniz.
+    </footer>
+  </div>
+
+  <script src="welcome.js"></script>
+</body>
+</html>

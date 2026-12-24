@@ -1,0 +1,520 @@
+/**
+ * OtoEksper AI — Content Script (Sahibinden.com & Arabam.com)
+ *
+ * Araç ilan sayfasını tespit eder, bilgileri okur, arka plandan anlık 2026 MTV +
+ * 100 üzerinden puanlama raporunu alır ve Shadow DOM içinde yüzen analiz panelini gösterir.
+ */
+(function () {
+  'use strict';
+
+  const HOST_ID = 'oto-eksper-ai-shadow-host';
+  const PANEL_WIDTH_PX = 425;
+  let shadowRoot = null;
+  let lastAnalyzedUrl = '';
+  let lastHarvestedUrl = '';
+
+  const state = {
+    open: true,
+    panelSide: 'right',
+    theme: 'dark',
+    activeTab: 'overview',
+    showSettings: false,
+    fullSettings: null,
+    settingsSaveMsg: '',
+    listing: null,
+    mtv: null,
+    emsalStats: null,
+    report: null,
+    loadingAi: false,
+    aiError: '',
+    hasApiKey: false,
+    savedCompare: false
+  };
+
+  function applyPageDockOffset() {
+    if (!document.body) return;
+    const shouldPush = state.open && state.listing && window.innerWidth >= 1220;
+    document.body.style.transition = 'margin-right 0.24s ease, margin-left 0.24s ease';
+    if (shouldPush) {
+      if (state.panelSide === 'left') {
+        document.body.style.marginLeft = `${PANEL_WIDTH_PX}px`;
+        document.body.style.marginRight = '';
+      } else {
+        document.body.style.marginRight = `${PANEL_WIDTH_PX}px`;
+        document.body.style.marginLeft = '';
+      }
+    } else {
+      document.body.style.marginRight = '';
+      document.body.style.marginLeft = '';
+    }
+  }
+
+  window.addEventListener('resize', applyPageDockOffset);
+
+  function sendRuntimeMessage(payload) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(payload, (resp) => {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, error: chrome.runtime.lastError.message });
+          } else {
+            resolve(resp || { ok: false, error: 'Yanıt alınamadı.' });
+          }
+        });
+      } catch (err) {
+        resolve({ ok: false, error: err?.message || String(err) });
+      }
+    });
+  }
+
+  function ensureHost() {
+    let host = document.getElementById(HOST_ID);
+    if (!host) {
+      host = document.createElement('div');
+      host.id = HOST_ID;
+      document.documentElement.appendChild(host);
+      shadowRoot = host.attachShadow({ mode: 'open' });
+
+      const style = document.createElement('style');
+      style.textContent = window.OtoEksperTemplate.PANEL_CSS;
+      shadowRoot.appendChild(style);
+
+      const container = document.createElement('div');
+      container.id = 'oe-root';
+      container.innerHTML = `
+        <button class="oe-fab" id="oe-fab" type="button"></button>
+        <aside class="oe-drawer" id="oe-drawer"></aside>
+      `;
+      shadowRoot.appendChild(container);
+    }
+    return shadowRoot;
+  }
+
+  function removeHost() {
+    const host = document.getElementById(HOST_ID);
+    if (host) host.remove();
+    shadowRoot = null;
+    if (document.body) {
+      document.body.style.marginRight = '';
+      document.body.style.marginLeft = '';
+    }
+  }
+
+  function showSearchHarvestToast(count, total, hotCount = 0, goodCount = 0) {
+    const root = ensureHost();
+    const oeRoot = root.getElementById('oe-root');
+    if (oeRoot) oeRoot.classList.toggle('oe-theme-light', state.theme === 'light');
+    const fab = root.getElementById('oe-fab');
+    const drawer = root.getElementById('oe-drawer');
+    if (fab) fab.style.display = 'none';
+    if (drawer) drawer.classList.remove('open');
+
+    let toast = root.getElementById('oe-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'oe-toast';
+      toast.className = 'oe-toast';
+      root.getElementById('oe-root').appendChild(toast);
+    }
+    toast.style.opacity = '1';
+    const dealsSummary = hotCount > 0 || goodCount > 0
+      ? ` • ${hotCount > 0 ? `<strong>${hotCount} Fırsat 🔥</strong>` : ''}${hotCount > 0 && goodCount > 0 ? ', ' : ''}${goodCount > 0 ? `<strong>${goodCount} Uygun ✅</strong>` : ''}`
+      : '';
+    toast.innerHTML = `<span>🚗</span><span>OtoEksper: <strong>${count} ilan</strong> tarandı${dealsSummary} <span style="opacity:0.7;">(Hafıza: ${total})</span></span>`;
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 350);
+    }, 4500);
+  }
+
+  function injectSearchDealBadges(entries, evaluations) {
+    let hotCount = 0;
+    let goodCount = 0;
+
+    entries.forEach((entry, idx) => {
+      const ev = evaluations[idx];
+      if (!ev || (!ev.priceBadge && !ev.kmBadge)) return;
+      const target = entry.badgeTargetEl;
+      if (!target) return;
+
+      // Önceki rozet varsa temizleyip yenile
+      const old = target.querySelector('.oe-search-badges');
+      if (old) old.remove();
+
+      if (ev.priceBadge?.tier === 'hot') hotCount++;
+      if (ev.priceBadge?.tier === 'good') goodCount++;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'oe-search-badges';
+      wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; justify-content:flex-end; align-items:center; font-family:Inter,-apple-system,Segoe UI,sans-serif;';
+
+      const makePill = (b) => {
+        const pill = document.createElement('span');
+        pill.textContent = b.label;
+        pill.title = b.tooltip || '';
+        pill.style.cssText = `display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:700; line-height:1.35; white-space:nowrap; background:${b.bg}; color:${b.color}; border:1px solid ${b.border}; cursor:help; box-shadow:0 1px 2px rgba(0,0,0,0.06);`;
+        return pill;
+      };
+
+      if (ev.priceBadge) wrap.appendChild(makePill(ev.priceBadge));
+      if (ev.kmBadge) wrap.appendChild(makePill(ev.kmBadge));
+
+      target.appendChild(wrap);
+    });
+
+    return { hotCount, goodCount };
+  }
+
+  function renderUI() {
+    if (!state.listing) return;
+    const root = ensureHost();
+    const oeRoot = root.getElementById('oe-root');
+    if (oeRoot) oeRoot.classList.toggle('oe-theme-light', state.theme === 'light');
+    const fab = root.getElementById('oe-fab');
+    const drawer = root.getElementById('oe-drawer');
+
+    const score = state.report?.overallScore;
+    const color = state.report?.verdict?.color || '#10b981';
+    const mtv6 = window.OtoEksperTemplate.fmtTL(state.report?.mtv?.sixMonthTL || state.mtv?.sixMonthTL);
+
+    fab.classList.toggle('side-left', state.panelSide === 'left');
+    fab.innerHTML = state.report
+      ? `
+        <span class="oe-fab-score" style="background:${color};">${score}</span>
+        <span class="oe-fab-text">
+          <span class="oe-fab-title">OtoEksper AI • ${state.report.verdict?.emoji || '🚗'} ${score}/100</span>
+          <span class="oe-fab-sub">6 Ay MTV: ${mtv6} • Paneli Aç</span>
+        </span>
+      `
+      : `
+        <span class="oe-fab-score" style="background:#34d399;">AI</span>
+        <span class="oe-fab-text">
+          <span class="oe-fab-title">OtoEksper AI</span>
+          <span class="oe-fab-sub">${state.loadingAi ? 'AI analiz ediyor...' : `6 Ay MTV: ${mtv6} • Paneli Aç`}</span>
+        </span>
+      `;
+    fab.style.display = state.open ? 'none' : 'flex';
+    fab.onclick = () => {
+      state.open = true;
+      renderUI();
+    };
+
+    drawer.classList.toggle('side-left', state.panelSide === 'left');
+    drawer.classList.toggle('open', state.open);
+    drawer.innerHTML = window.OtoEksperTemplate.renderDrawerInner(state);
+    applyPageDockOffset();
+
+    // Olay dinleyicilerini bağla
+    const closeBtn = root.getElementById('oe-close-btn');
+    if (closeBtn) {
+      closeBtn.onclick = () => {
+        state.open = false;
+        renderUI();
+      };
+    }
+
+    const settingsBtn = root.getElementById('oe-settings-btn');
+    if (settingsBtn) {
+      settingsBtn.onclick = async () => {
+        if (!state.showSettings) {
+          const resp = await sendRuntimeMessage({ type: 'GET_SETTINGS' });
+          if (resp.ok && resp.settings) state.fullSettings = resp.settings;
+          state.settingsSaveMsg = '';
+          state.showSettings = true;
+        } else {
+          state.showSettings = false;
+        }
+        renderUI();
+      };
+    }
+
+    const settingsBackBtn = root.getElementById('oe-settings-back');
+    if (settingsBackBtn) {
+      settingsBackBtn.onclick = () => {
+        state.showSettings = false;
+        renderUI();
+      };
+    }
+
+    const providerSelect = root.getElementById('oe-set-provider');
+    if (providerSelect) {
+      providerSelect.onchange = () => {
+        const val = providerSelect.value;
+        const gW = root.getElementById('oe-set-gemini-wrap');
+        const qW = root.getElementById('oe-set-groq-wrap');
+        const oW = root.getElementById('oe-set-openai-wrap');
+        if (gW) gW.style.display = val === 'gemini' ? 'block' : 'none';
+        if (qW) qW.style.display = val === 'groq' ? 'block' : 'none';
+        if (oW) oW.style.display = val === 'openai' ? 'block' : 'none';
+      };
+    }
+
+    const saveSettingsBtn = root.getElementById('oe-save-settings-btn');
+    if (saveSettingsBtn) {
+      saveSettingsBtn.onclick = async () => {
+        const nextSettings = {
+          aiProvider: root.getElementById('oe-set-provider')?.value || 'gemini',
+          geminiApiKey: (root.getElementById('oe-set-gemini-key')?.value || '').trim(),
+          geminiModel: root.getElementById('oe-set-gemini-model')?.value || 'gemini-3.5-flash-lite',
+          groqApiKey: (root.getElementById('oe-set-groq-key')?.value || '').trim(),
+          groqModel: root.getElementById('oe-set-groq-model')?.value || 'llama-3.3-70b-versatile',
+          openaiApiKey: (root.getElementById('oe-set-openai-key')?.value || '').trim(),
+          openaiModel: root.getElementById('oe-set-openai-model')?.value || 'gpt-4o-mini',
+          annualKm: parseInt(root.getElementById('oe-set-annual-km')?.value, 10) || 15000,
+          theme: root.getElementById('oe-set-theme')?.value || 'dark',
+          panelSide: root.getElementById('oe-set-side')?.value || 'right',
+          autoOpenPanel: Boolean(root.getElementById('oe-set-autoopen')?.checked)
+        };
+        const resp = await sendRuntimeMessage({ type: 'SAVE_SETTINGS', settings: nextSettings });
+        if (resp.ok && resp.settings) {
+          state.fullSettings = resp.settings;
+          state.theme = resp.settings.theme || 'dark';
+          state.panelSide = resp.settings.panelSide || 'right';
+          const activeKey = resp.settings.aiProvider === 'openai'
+            ? resp.settings.openaiApiKey
+            : resp.settings.aiProvider === 'groq'
+              ? resp.settings.groqApiKey
+              : resp.settings.geminiApiKey;
+          state.hasApiKey = Boolean(activeKey?.trim());
+          state.settingsSaveMsg = '✅ Ayarlar kaydedildi!';
+          if (state.hasApiKey) {
+            state.showSettings = false;
+            triggerAiResearch();
+          } else {
+            renderUI();
+          }
+        }
+      };
+    }
+
+    const openWizardBtn = root.getElementById('oe-open-wizard-btn');
+    if (openWizardBtn) {
+      openWizardBtn.onclick = () => sendRuntimeMessage({ type: 'OPEN_ONBOARDING' });
+    }
+
+    const openSettingsCta = root.getElementById('oe-open-settings-cta');
+    if (openSettingsCta) {
+      openSettingsCta.onclick = async () => {
+        const resp = await sendRuntimeMessage({ type: 'GET_SETTINGS' });
+        if (resp.ok && resp.settings) state.fullSettings = resp.settings;
+        state.showSettings = true;
+        renderUI();
+      };
+    }
+
+    const retryBtn = root.getElementById('oe-retry-ai-btn');
+    if (retryBtn) {
+      retryBtn.onclick = () => triggerAiResearch();
+    }
+
+    const flipBtn = root.getElementById('oe-flip-side-btn');
+    if (flipBtn) {
+      flipBtn.onclick = async () => {
+        state.panelSide = state.panelSide === 'left' ? 'right' : 'left';
+        renderUI();
+        await sendRuntimeMessage({
+          type: 'SAVE_SETTINGS',
+          settings: { panelSide: state.panelSide }
+        });
+      };
+    }
+
+    const rescanBtn = root.getElementById('oe-rescan-btn');
+    if (rescanBtn) {
+      rescanBtn.onclick = () => runAnalysisForCurrentPage(true);
+    }
+
+    const aiBtn = root.getElementById('oe-run-ai-btn');
+    if (aiBtn) {
+      aiBtn.onclick = () => triggerAiResearch();
+    }
+
+    const saveCompareBtn = root.getElementById('oe-save-compare-btn');
+    if (saveCompareBtn) {
+      saveCompareBtn.onclick = async () => {
+        const resp = await sendRuntimeMessage({
+          type: 'SAVE_COMPARISON',
+          listing: state.listing,
+          report: state.report
+        });
+        if (resp.ok) {
+          state.savedCompare = true;
+          renderUI();
+        }
+      };
+    }
+
+    const copyBtn = root.getElementById('oe-copy-questions');
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const text = (state.report.questionsForSeller || [])
+          .map((q, i) => `${i + 1}. ${q}`)
+          .join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = '✅ Kopyalandı!';
+          setTimeout(() => { copyBtn.textContent = '📋 Kopyala'; }, 1800);
+        } catch (_) {
+          copyBtn.textContent = '⚠️ Kopyalanamadı';
+        }
+      };
+    }
+
+    const saveKeyBtn = root.getElementById('oe-save-quick-key');
+    if (saveKeyBtn) {
+      saveKeyBtn.onclick = async () => {
+        const input = root.getElementById('oe-quick-key');
+        const key = (input?.value || '').trim();
+        if (!key) return;
+        const saveRes = await sendRuntimeMessage({
+          type: 'SAVE_SETTINGS',
+          settings: { aiProvider: 'gemini', geminiApiKey: key }
+        });
+        if (saveRes.ok) {
+          state.hasApiKey = true;
+          state.activeTab = 'overview';
+          await triggerAiResearch();
+        }
+      };
+    }
+
+    root.querySelectorAll('.oe-tab').forEach(btn => {
+      btn.onclick = () => {
+        state.showSettings = false;
+        state.activeTab = btn.getAttribute('data-tab') || 'overview';
+        renderUI();
+      };
+    });
+
+    root.querySelectorAll('[data-jump-tab]').forEach(btn => {
+      btn.onclick = () => {
+        state.showSettings = false;
+        state.activeTab = btn.getAttribute('data-jump-tab') || 'alts';
+        renderUI();
+      };
+    });
+  }
+
+  async function triggerAiResearch() {
+    if (!state.listing || state.loadingAi) return;
+
+    if (!state.hasApiKey) {
+      const resp = await sendRuntimeMessage({ type: 'GET_SETTINGS' });
+      if (resp.ok && resp.settings) state.fullSettings = resp.settings;
+      state.showSettings = true;
+      state.aiError = 'AI analizi için bir Gemini, Groq veya OpenAI API anahtarı girin.';
+      renderUI();
+      return;
+    }
+
+    state.loadingAi = true;
+    state.aiError = '';
+    state.showSettings = false;
+    renderUI();
+
+    const resp = await sendRuntimeMessage({
+      type: 'ANALYZE_AI',
+      listing: state.listing
+    });
+
+    state.loadingAi = false;
+    if (resp.ok && resp.report) {
+      state.report = resp.report;
+      state.aiError = '';
+    } else {
+      state.aiError = resp.error || 'AI analizi sırasında hata oluştu.';
+    }
+    renderUI();
+  }
+
+  async function runSearchHarvestIfApplicable(force = false) {
+    const currentUrl = window.location.href;
+    if (!force && currentUrl === lastHarvestedUrl) return;
+    if (!window.OtoEksperExtractors?.isSearchResultsPage(document, currentUrl)) return;
+
+    const entries = window.OtoEksperExtractors.extractSearchResultNodes(document, currentUrl);
+    if (!entries || entries.length === 0) return;
+
+    lastHarvestedUrl = currentUrl;
+    const items = entries.map(e => e.item);
+
+    // Kullanıcının tema tercihini çek
+    const setResp = await sendRuntimeMessage({ type: 'GET_SETTINGS' });
+    if (setResp.ok && setResp.settings?.theme) {
+      state.theme = setResp.settings.theme;
+    }
+
+    // Fırsat / Uygun / Piyasa / Pahalı rozetlerini satırlara yapıştır
+    const evaluations = window.OtoEksperExtractors.evaluateSearchDeals(items);
+    const { hotCount, goodCount } = injectSearchDealBadges(entries, evaluations);
+
+    const resp = await sendRuntimeMessage({ type: 'RECORD_SEARCH_RESULTS', items });
+    if (resp.ok && resp.recorded > 0) {
+      showSearchHarvestToast(resp.recorded, resp.totalCached, hotCount, goodCount);
+    }
+  }
+
+  async function runAnalysisForCurrentPage(force = false) {
+    const currentUrl = window.location.href;
+    if (!window.OtoEksperExtractors?.isVehicleListingPage(document, currentUrl)) {
+      state.listing = null;
+      state.report = null;
+      state.mtv = null;
+      state.emsalStats = null;
+      removeHost();
+      lastAnalyzedUrl = '';
+      await runSearchHarvestIfApplicable();
+      return;
+    }
+
+    if (!force && currentUrl === lastAnalyzedUrl && (state.report || state.loadingAi)) return;
+
+    const listing = window.OtoEksperExtractors.extractListing(document, currentUrl);
+    if (!listing || (!listing.title && !listing.priceTL)) return;
+
+    lastAnalyzedUrl = currentUrl;
+    state.listing = listing;
+    state.report = null;
+    state.aiError = '';
+    state.savedCompare = false;
+
+    const resp = await sendRuntimeMessage({
+      type: 'PREPARE_LISTING',
+      listing
+    });
+
+    if (resp.ok) {
+      state.mtv = resp.mtv || null;
+      state.emsalStats = resp.emsalStats || null;
+      state.hasApiKey = Boolean(resp.settings?.hasApiKey);
+      state.panelSide = resp.settings?.panelSide || 'right';
+      state.theme = resp.settings?.theme || 'dark';
+      if (!force) {
+        state.open = resp.settings?.autoOpenPanel !== false;
+      }
+      renderUI();
+
+      // Yerel puanlama yok — API anahtarı varsa doğrudan AI analizini başlat
+      if (state.hasApiKey) {
+        triggerAiResearch();
+      }
+    }
+  }
+
+  // İlk yükleme + dinamik sayfa içi veri yüklenmesini yakalamak için gecikmeli eksik alan kontrolü
+  setTimeout(() => runAnalysisForCurrentPage(false), 250);
+  setTimeout(() => {
+    const missingCritical = !state.listing || !state.listing.km || !state.listing.priceTL || !state.listing.year;
+    if (missingCritical && !state.loadingAi) runAnalysisForCurrentPage(true);
+  }, 1500);
+
+  // SPA geçişlerini (özellikle arabam.com) izle
+  let urlWatch = window.location.href;
+  setInterval(() => {
+    if (window.location.href !== urlWatch) {
+      urlWatch = window.location.href;
+      setTimeout(() => runAnalysisForCurrentPage(true), 700);
+    }
+  }, 1000);
+})();
