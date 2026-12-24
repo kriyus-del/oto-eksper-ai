@@ -1,0 +1,17 @@
+# Değişiklik Notları (Changelog)
+
+## v1.1.0 (24 Aralık 2026)
+### Yeni Özellikler
+- **GitHub & Doğrudan Bug Bildir Butonları:** Yan panel alt çubuğuna, panel içi ayarlar ekranına, eklenti popup penceresine ve başlangıç kurulum ekranına geliştirici GitHub profili (`kriyus-del`) ve otomatik hata şablonu dolduran **🐞 Bug Bildir** bağlantıları eklendi.
+- **Genel Platform Açıklamaları:** Eklenti manifest ve README açıklamaları marka bağımsız genel ifadelere uyarlandı.
+
+---
+
+## v1.0.0 (24 Aralık 2026)
+### İlk Sürüm
+- 3 adımlı ilk kurulum sihirbazı (🌙 Siyah Mod / ☀️ Beyaz Mod, AI sağlayıcı ve API anahtarı kurulumu).
+- Doğrudan yapay zeka tabanlı 100 üzerinden 6 kategorili ilan puanlama (Google Gemini, kartsız ücretsiz Groq Llama 3.3 70B, OpenAI).
+- Resmi 2026 GİB 6 aylık MTV hesaplayıcı (`I`, `I/A` ve Elektrikli `%25` tarifesi).
+- Arama sonuçlarında model yılı grubuna göre otomatik fırsat ve KM rozetleri (`🔥 Fırsat`, `✅ Uygun`, `⚖️ Piyasa`, `⬆️ Pahalı`).
+- Pasif **Emsal (Beta)** hafızası ve aynı bütçeye 3 alternatif araç önerisi.
+- Sağ/sol sabit yan panel (`⇄`), pazarlık hedef fiyatı, satıcıya sorulacak sorular ve ilan karşılaştırma listesi.

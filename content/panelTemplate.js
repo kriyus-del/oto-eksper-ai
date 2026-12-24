@@ -4,6 +4,19 @@
 (function (global) {
   'use strict';
 
+  const GITHUB_PROFILE_URL = 'https://github.com/kriyus-del';
+  const GITHUB_REPO_URL = 'https://github.com/kriyus-del/oto-eksper-ai';
+
+  function buildBugReportUrl(listing, report) {
+    const title = encodeURIComponent('[Bug] ');
+    const siteTag = listing?.site || 'bilinmiyor';
+    const provider = report?.providerLabel || '-';
+    const body = encodeURIComponent(
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.1.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+    );
+    return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
+  }
+
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -1287,6 +1300,15 @@
         </button>
         ${saveFeedback ? `<div style="margin-top:8px; font-size:11.5px; color:#34d399; text-align:center;">${esc(saveFeedback)}</div>` : ''}
       </div>
+
+      <div class="oe-card">
+        <h4 class="oe-card-title">💬 Geliştirici & Destek</h4>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <a class="oe-source-link" href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer">🐙 GitHub (kriyus-del)</a>
+          <a class="oe-source-link" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">📦 Proje Reposu</a>
+          <a class="oe-source-link" href="${buildBugReportUrl(null, null)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; border-color:rgba(248,113,113,0.35); background:rgba(239,68,68,0.1);">🐞 Bug Bildir</a>
+        </div>
+      </div>
     `;
   }
 
@@ -1433,13 +1455,19 @@
 
       <div class="oe-body">${bodyHtml}</div>
 
-      ${report ? `
-      <div class="oe-footer">
-        <button class="oe-btn-secondary" id="oe-save-compare-btn" style="flex:1; justify-content:center;">
+      <div class="oe-footer" style="flex-direction:column; align-items:stretch; gap:7px;">
+        ${report ? `
+        <button class="oe-btn-secondary" id="oe-save-compare-btn" style="width:100%; justify-content:center;">
           ${savedCompare ? '✅ Karşılaştırmaya Kaydedildi' : '⭐ Karşılaştırmaya Ekle'}
-        </button>
-        <span style="font-size:10.5px; color:#64748b;">2026 GİB MTV</span>
-      </div>` : ''}
+        </button>` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
+          <span>OtoEksper AI v1.1 • 2026 MTV</span>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">🐙 GitHub</a>
+            <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">🐞 Bug Bildir</a>
+          </div>
+        </div>
+      </div>
     `;
   }
 
