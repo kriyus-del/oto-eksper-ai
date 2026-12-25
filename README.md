@@ -22,6 +22,11 @@ Türkiye'deki popüler araç ilan siteleri için geliştirilmiş; ilan bilgileri
 4. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayıp klasörü seçin.
 5. Kurulum ekranı otomatik açılacaktır — temanızı ve AI anahtarınızı seçip kullanmaya başlayın!
 
+## İzinler ve Gizlilik (Minimum İzin Prensibi)
+- **`storage`:** Yalnızca ayarlarınızı, tema/dil tercihinizi ve kaydettiğiniz ilan karşılaştırmalarını kendi tarayıcınızda saklar.
+- **Sadece desteklenen ilan siteleri:** Eklenti yalnızca desteklenen 2 araç ilan sitesinde çalışır; banka, e-posta, sosyal medya veya başka hiçbir siteye erişimi yoktur (`<all_urls>` izni yoktur).
+- **AI API uç noktaları:** Yalnızca seçtiğiniz yapay zeka sağlayıcısına (Gemini / Groq / OpenAI) analiz isteği göndermek için kullanılır.
+
 ## Testleri Çalıştırma
 ```bash
 deno run --allow-read tests/verify.mjs

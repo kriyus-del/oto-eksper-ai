@@ -2,15 +2,12 @@
   "manifest_version": 3,
   "name": "OtoEksper AI — Yapay Zeka Araç İlan Analizörü",
   "short_name": "OtoEksper AI",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Araç ilanlarını okur; sıfır fiyatını ve kronik sorunları yapay zeka ile araştırır, 2026 6 aylık MTV hesaplar ve 100 üzerinden puanlar.",
   "permissions": [
-    "storage",
-    "activeTab"
+    "storage"
   ],
   "host_permissions": [
-    "https://*.sahibinden.com/*",
-    "https://*.arabam.com/*",
     "https://generativelanguage.googleapis.com/*",
     "https://api.openai.com/*",
     "https://api.groq.com/*"
@@ -48,17 +45,6 @@
         "content/content.js"
       ],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "icons/*"
-      ],
-      "matches": [
-        "https://*.sahibinden.com/*",
-        "https://*.arabam.com/*"
-      ]
     }
   ]
 }

@@ -1,5 +1,13 @@
 # Değişiklik Notları (Changelog)
 
+## v1.2.1 (25 Aralık 2026)
+### Güvenlik & Minimum İzin İyileştirmesi
+- Kullanılmayan `activeTab` izni ve `web_accessible_resources` tanımı tamamen kaldırıldı; eklenti artık yalnızca **`storage`** iznini ister.
+- `host_permissions` içindeki gereksiz site kayıtları temizlendi (ilan siteleri yalnızca `content_scripts` kapsamında çalışır; başka hiçbir web sitesine erişim yoktur).
+- `README.md` ve `README.en.md` dosyalarına **İzinler ve Gizlilik** bölümü eklendi.
+
+---
+
 ## v1.2.0 (24 Aralık 2026)
 ### Yeni Özellikler
 - **🇹🇷 Türkçe / 🇬🇧 İngilizce Çift Dil Desteği:** Tarayıcı dilini otomatik algılar (Türkçe tarayıcıda Türkçe, diğer dillerde İngilizce açılır).

@@ -22,6 +22,11 @@ An independent, open-source Chrome / Edge (Manifest V3) browser extension for po
 4. Click **Load unpacked** and select the extracted folder.
 5. The Welcome Setup Wizard opens automatically — pick your language, theme, and AI key to start!
 
+## Permissions & Privacy (Least-Privilege)
+- **`storage` only:** Stores your settings, theme/language preference, and saved comparison listings strictly locally in your browser.
+- **No broad site access:** There is **no** `<all_urls>` permission; content scripts run exclusively on the two supported Turkish car listing platforms and never access banking, email, or other sites.
+- **AI API endpoints:** Used solely to send listing analysis requests to the AI provider you choose (Gemini / Groq / OpenAI).
+
 ## Running Automated Tests
 ```bash
 deno run --allow-read tests/verify.mjs
