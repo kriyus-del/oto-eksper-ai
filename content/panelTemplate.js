@@ -314,7 +314,10 @@
       white-space: nowrap;
     }
     .oe-tab.oe-tab-wide {
-      flex: 1.45;
+      flex: 1.4;
+    }
+    .oe-tab.oe-tab-med {
+      flex: 1.3;
     }
     .oe-icon-btn.active {
       background: rgba(16, 185, 129, 0.22);
@@ -1787,9 +1790,9 @@
       ${report ? `
       <div class="oe-tabs">
         <button class="oe-tab ${!showSettings && activeTab === 'overview' ? 'active' : ''}" data-tab="overview">${t.tabOverview}</button>
+        <button class="oe-tab oe-tab-med ${!showSettings && activeTab === 'cost' ? 'active' : ''}" data-tab="cost">${t.tabMtv}</button>
         <button class="oe-tab ${!showSettings && activeTab === 'proscons' ? 'active' : ''}" data-tab="proscons">${t.tabDecision}</button>
         <button class="oe-tab oe-tab-wide ${!showSettings && activeTab === 'alts' ? 'active' : ''}" data-tab="alts">${emsalLabel}</button>
-        <button class="oe-tab ${!showSettings && activeTab === 'cost' ? 'active' : ''}" data-tab="cost">${t.tabMtv}</button>
         <button class="oe-tab ${!showSettings && activeTab === 'tools' ? 'active' : ''}" data-tab="tools">${t.tabOffer}</button>
       </div>` : ''}
 
