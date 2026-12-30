@@ -12,7 +12,7 @@
     const siteTag = listing?.site || 'bilinmiyor';
     const provider = report?.providerLabel || '-';
     const body = encodeURIComponent(
-      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.3.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.3.1\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
     );
     return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
   }
@@ -1408,7 +1408,7 @@
     `;
   }
 
-  function renderDamageBanner(dmg, t) {
+  function renderDamageBanner(dmg, t, lang) {
     if (!dmg || dmg.level === 'clean') return '';
 
     const partsBadges = [];
@@ -1422,6 +1422,8 @@
     if (dmg.changedParts?.length) partNames.push(`${t.dmgChangedWord}: ${dmg.changedParts.slice(0, 6).join(', ')}`);
     if (dmg.paintedParts?.length) partNames.push(`${t.dmgPaintedWord}: ${dmg.paintedParts.slice(0, 6).join(', ')}`);
     if (dmg.localPaintedParts?.length) partNames.push(`${t.dmgLocalWord}: ${dmg.localPaintedParts.slice(0, 6).join(', ')}`);
+
+    const tierLabel = lang === 'en' ? (dmg.severityLabelEn || '') : (dmg.severityLabelTr || '');
 
     if (dmg.isHeavyDamage) {
       return `
@@ -1443,10 +1445,32 @@
       `;
     }
 
+    if (dmg.hasRoofPainted) {
+      return `
+        <div class="oe-dmg-banner critical">
+          <div class="oe-dmg-title">${t.dmgRoofPaintTitle}</div>
+          <div class="oe-dmg-sub">${t.dmgRoofPaintSub}</div>
+          ${partsBadges.length ? `<div class="oe-dmg-parts"><strong>${esc(partsBadges.join(' • '))}</strong>${partNames.length ? ' — ' + esc(partNames.join(' | ')) : ''}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // Sadece Seviye 1 kozmetik (çamurluk/tampon/tek lokal boya)
+    if (dmg.level === 'caution' && dmg.maxPartTier === 1) {
+      return `
+        <div class="oe-dmg-banner caution">
+          <div class="oe-dmg-title">${t.dmgCosmeticTitle}: ${esc(partsBadges.join(' • '))}</div>
+          <div class="oe-dmg-sub">${esc(t.dmgCosmeticSub(dmg.conditionCap))}</div>
+          ${partNames.length ? `<div class="oe-dmg-parts">${esc(partNames.join(' | '))}</div>` : ''}
+        </div>
+      `;
+    }
+
+    const headingPrefix = (dmg.hasHoodChanged || dmg.hasHoodPainted) ? t.dmgHoodTitle : t.dmgBodyTitle;
     return `
       <div class="oe-dmg-banner ${dmg.level === 'warning' ? 'warning' : 'caution'}">
-        <div class="oe-dmg-title">${t.dmgBodyTitle}: ${esc(partsBadges.join(' • '))}</div>
-        <div class="oe-dmg-sub">${esc(t.dmgScoreCappedNote(dmg.conditionCap))}</div>
+        <div class="oe-dmg-title">${headingPrefix}: ${esc(partsBadges.join(' • '))}</div>
+        <div class="oe-dmg-sub">${esc(tierLabel)} • ${esc(t.dmgScoreCappedNote(dmg.conditionCap))}</div>
         ${partNames.length ? `<div class="oe-dmg-parts">${esc(partNames.join(' | '))}</div>` : ''}
       </div>
     `;
@@ -1458,7 +1482,7 @@
     const modelJoin = `${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim();
     const carLabel = modelJoin ? `${listing.year || ''} ${modelJoin}`.trim() : (listing.title || String(listing.year || ''));
     const activeDamage = report?.damageAlert || damageAlert;
-    const damageBannerHtml = showSettings ? '' : renderDamageBanner(activeDamage, t);
+    const damageBannerHtml = showSettings ? '' : renderDamageBanner(activeDamage, t, lang);
 
     let bodyHtml = '';
     if (showSettings) {
@@ -1544,7 +1568,7 @@
           ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
         </button>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
-          <span>OtoEksper AI v1.3 • 2026 MTV</span>
+          <span>OtoEksper AI v1.3.1 • 2026 MTV</span>
           <div style="display:flex; gap:10px; align-items:center;">
             <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.footerGithub}</a>
             <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">${t.footerBug}</a>

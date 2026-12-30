@@ -1,5 +1,14 @@
 # Değişiklik Notları (Changelog)
 
+## v1.3.1 (30 Aralık 2026)
+### 4 Kademeli Parça Önem Seviyelendirmesi
+- **🟢 Seviye 1 — Kozmetik (Tampon / Marşpiyel / Çamurluk):** Piyasada pek sorun edilmeyen çamurluk/tampon boyaları çok hafif ceza alır (çamurluk boyası `-1`, tampon `-0.5`, genel tavan 91–95/100) ve hafif kozmetik bilgi bandıyla gösterilir.
+- **🟡 Seviye 2 — Orta Önemli (Kapılar / Bagaj Kapağı):** Boya `-2`, Değişen `-4` olarak dengeli puan kırılır.
+- **🟠 Seviye 3 — Kritik Parça (Motor Kaputu):** Boya `-3.5`, Değişen `-7` (`max 72/100`) — önden darbe kontrolü uyarısıyla.
+- **🔴 Seviye 4 — Çok Kritik / Yapısal (Tavan / Direk / Şase / Podye / Airbag / Ağır Hasar):** Tavan boyası (`max 64/100`), Tavan değişen/Şase/Airbag (`max 50/100`), Ağır Hasar (`max 45/100`) kesin kırmızı uyarı ve sert puan tavanı.
+
+---
+
 ## v1.3.0 (30 Aralık 2026)
 ### Hasar, Boya & Değişen Güvenliği ve Kesin Puan Tavanı
 - **🚨 Doğrudan Ağır Hasar Uyarısı:** Ağır hasar / pert kayıtlı araçlarda panelin en üstünde doğrudan **"🚨 DİKKAT: BU ARAÇ AĞIR HASARLI!"** kırmızı uyarı bandı ve küçültülmüş rozette acil etiket gösterilir; Hasar/Boya puanı en fazla **3/20**, genel puan en fazla **45/100** ile sınırlandırılır.

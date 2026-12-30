@@ -236,4 +236,16 @@ assert.ok(bodyMerged.categories.find(c => c.key === 'condition').score <= 12, `D
 assert.ok(bodyMerged.overallScore <= 78, `Değişen+boyalı genel puan max 78 olmalı, aldı: ${bodyMerged.overallScore}`);
 console.log(`✅ 9. Ağır hasar (91->${heavyMerged.overallScore}/100) ve boya/değişen (91->${bodyMerged.overallScore}/100) kesin puan tavanları doğrulandı.`);
 
+// 10. 4 Kademeli Parça Önem Seviyelendirmesi Testi (Çamurluk < Kapı < Kaput < Tavan)
+const fenderOnly = parseBodyCondition({ description: 'Sadece sağ ön çamurluk boyalı, başka işlem yok.' });
+const doorOnly = parseBodyCondition({ description: 'Sağ ön kapı boyalı.' });
+const hoodOnly = parseBodyCondition({ description: 'Motor kaputu boyalı.' });
+const roofOnly = parseBodyCondition({ description: 'Tavan boyalı.' });
+assert.ok(fenderOnly.conditionCap > doorOnly.conditionCap, `Çamurluk (${fenderOnly.conditionCap}) > Kapı (${doorOnly.conditionCap}) olmalı`);
+assert.ok(doorOnly.conditionCap > hoodOnly.conditionCap, `Kapı (${doorOnly.conditionCap}) > Kaput (${hoodOnly.conditionCap}) olmalı`);
+assert.ok(hoodOnly.conditionCap > roofOnly.conditionCap, `Kaput (${hoodOnly.conditionCap}) > Tavan (${roofOnly.conditionCap}) olmalı`);
+assert.equal(fenderOnly.maxPartTier, 1, 'Çamurluk Seviye 1 (Kozmetik) olmalı');
+assert.equal(roofOnly.level, 'critical', 'Tavan boyası critical uyarı olmalı');
+console.log(`✅ 10. Parça önem hiyerarşisi doğrulandı: Çamurluk (${fenderOnly.conditionCap}/20) > Kapı (${doorOnly.conditionCap}/20) > Kaput (${hoodOnly.conditionCap}/20) > Tavan (${roofOnly.conditionCap}/20).`);
+
 console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');
