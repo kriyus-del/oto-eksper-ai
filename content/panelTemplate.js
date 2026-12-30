@@ -12,7 +12,7 @@
     const siteTag = listing?.site || 'bilinmiyor';
     const provider = report?.providerLabel || '-';
     const body = encodeURIComponent(
-      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.3.1\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.4.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
     );
     return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
   }
@@ -687,6 +687,21 @@
       border-color: #f59e0b;
       color: #92400e;
     }
+    .oe-upd-bar {
+      padding: 8px 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(14, 165, 233, 0.16));
+      border-bottom: 1px solid rgba(52, 211, 153, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.2px;
+    }
+    .oe-theme-light .oe-upd-bar {
+      background: #ecfdf5;
+      border-bottom-color: #a7f3d0;
+      color: #065f46;
+    }
 
     /* Hızlı API Anahtarı Kutusu */
     .oe-key-box {
@@ -1331,6 +1346,11 @@
           <span>${t.chkAutoOpen}</span>
         </label>
 
+        <label class="oe-check">
+          <input type="checkbox" id="oe-set-autoupdate" ${s.autoCheckUpdates !== false ? 'checked' : ''} />
+          <span>${t.updAutoCheck}</span>
+        </label>
+
         <button class="oe-btn-primary" id="oe-save-settings-btn" style="width:100%; justify-content:center; padding:9px; margin-top:4px;">
           ${t.btnSaveRun}
         </button>
@@ -1338,6 +1358,19 @@
           ${t.btnOpenWizard}
         </button>
         ${saveFeedback ? `<div style="margin-top:8px; font-size:11.5px; color:#34d399; text-align:center;">${esc(saveFeedback)}</div>` : ''}
+      </div>
+
+      <div class="oe-card">
+        <h4 class="oe-card-title">
+          <span>${t.updSectionTitle}</span>
+          <span style="font-size:10.5px; color:#94a3b8;">v1.4.0</span>
+        </h4>
+        <div id="oe-upd-status-text" style="font-size:11.5px; margin-bottom:8px; color:#cbd5e1;">
+          ${settingsData?._updateStatusHtml || esc(t.updUpToDate('1.4.0'))}
+        </div>
+        <button class="oe-btn-secondary" id="oe-check-update-btn" style="width:100%; justify-content:center; padding:7px;">
+          ${t.updCheckBtn}
+        </button>
       </div>
 
       <div class="oe-card">
@@ -1477,12 +1510,28 @@
   }
 
   function renderDrawerInner(state) {
-    const { listing, report, mtv, damageAlert, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg, lang } = state;
+    const { listing, report, mtv, damageAlert, updateInfo, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg, lang } = state;
     const t = window.OtoEksperI18n.getStrings(lang);
     const modelJoin = `${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim();
     const carLabel = modelJoin ? `${listing.year || ''} ${modelJoin}`.trim() : (listing.title || String(listing.year || ''));
     const activeDamage = report?.damageAlert || damageAlert;
     const damageBannerHtml = showSettings ? '' : renderDamageBanner(activeDamage, t, lang);
+
+    const showUpdateBar = Boolean(updateInfo?.hasUpdate && !updateInfo?.dismissed && !updateInfo?.disabled);
+    const updateBarHtml = showUpdateBar
+      ? `
+        <div class="oe-upd-bar">
+          <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+            <strong style="color:#34d399;">${esc(t.updBannerTitle(updateInfo.latestVersion))}</strong>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <a href="${esc(updateInfo.downloadUrl)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-weight:700; text-decoration:none;">${t.updDownloadZip}</a>
+              <a href="${esc(updateInfo.releaseUrl)}" target="_blank" rel="noopener noreferrer" style="color:#94a3b8; text-decoration:none;">${t.updNotes}</a>
+            </div>
+          </div>
+          <button class="oe-icon-btn" id="oe-dismiss-update-btn" style="width:24px; height:24px; font-size:11px;" title="✕">✕</button>
+        </div>
+      `
+      : '';
 
     let bodyHtml = '';
     if (showSettings) {
@@ -1551,6 +1600,8 @@
         </button>
       </div>
 
+      ${updateBarHtml}
+
       ${report ? `
       <div class="oe-tabs">
         <button class="oe-tab ${!showSettings && activeTab === 'overview' ? 'active' : ''}" data-tab="overview">${t.tabOverview}</button>
@@ -1568,7 +1619,7 @@
           ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
         </button>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
-          <span>OtoEksper AI v1.3.1 • 2026 MTV</span>
+          <span>OtoEksper AI v1.4.0 • 2026 MTV</span>
           <div style="display:flex; gap:10px; align-items:center;">
             <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.footerGithub}</a>
             <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">${t.footerBug}</a>

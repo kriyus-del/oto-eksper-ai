@@ -26,6 +26,7 @@
     mtv: null,
     emsalStats: null,
     damageAlert: null,
+    updateInfo: null,
     report: null,
     loadingAi: false,
     aiError: '',
@@ -272,7 +273,8 @@
           annualKm: parseInt(root.getElementById('oe-set-annual-km')?.value, 10) || 15000,
           theme: root.getElementById('oe-set-theme')?.value || 'dark',
           panelSide: root.getElementById('oe-set-side')?.value || 'right',
-          autoOpenPanel: Boolean(root.getElementById('oe-set-autoopen')?.checked)
+          autoOpenPanel: Boolean(root.getElementById('oe-set-autoopen')?.checked),
+          autoCheckUpdates: Boolean(root.getElementById('oe-set-autoupdate')?.checked)
         };
         const resp = await sendRuntimeMessage({ type: 'SAVE_SETTINGS', settings: nextSettings });
         if (resp.ok && resp.settings) {
@@ -300,6 +302,37 @@
     const openWizardBtn = root.getElementById('oe-open-wizard-btn');
     if (openWizardBtn) {
       openWizardBtn.onclick = () => sendRuntimeMessage({ type: 'OPEN_ONBOARDING' });
+    }
+
+    const dismissUpdBtn = root.getElementById('oe-dismiss-update-btn');
+    if (dismissUpdBtn && state.updateInfo?.latestVersion) {
+      dismissUpdBtn.onclick = async () => {
+        const ver = state.updateInfo.latestVersion;
+        state.updateInfo = { ...state.updateInfo, dismissed: true };
+        renderUI();
+        await sendRuntimeMessage({ type: 'DISMISS_UPDATE', version: ver });
+      };
+    }
+
+    const checkUpdBtn = root.getElementById('oe-check-update-btn');
+    if (checkUpdBtn) {
+      checkUpdBtn.onclick = async () => {
+        const t = window.OtoEksperI18n.getStrings(state.lang);
+        checkUpdBtn.disabled = true;
+        checkUpdBtn.textContent = t.updChecking;
+        const resp = await sendRuntimeMessage({ type: 'CHECK_UPDATES', force: true });
+        if (resp.ok && resp.updateInfo) {
+          state.updateInfo = { ...resp.updateInfo, dismissed: false };
+          const u = resp.updateInfo;
+          const statusHtml = u.error
+            ? t.updErrMsg
+            : u.hasUpdate
+              ? `<strong style="color:#34d399;">${t.updAvailableMsg(u.latestVersion)}</strong> • <a href="${u.downloadUrl}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-weight:700;">${t.updDownloadZip}</a>`
+              : t.updUpToDate(u.currentVersion);
+          state.fullSettings = { ...(state.fullSettings || {}), _updateStatusHtml: statusHtml };
+        }
+        renderUI();
+      };
     }
 
     const openSettingsCta = root.getElementById('oe-open-settings-cta');
@@ -499,6 +532,7 @@
       state.mtv = resp.mtv || null;
       state.emsalStats = resp.emsalStats || null;
       state.damageAlert = resp.damageAlert || null;
+      state.updateInfo = resp.updateInfo || null;
       state.hasApiKey = Boolean(resp.settings?.hasApiKey);
       state.panelSide = resp.settings?.panelSide || 'right';
       state.theme = resp.settings?.theme || 'dark';

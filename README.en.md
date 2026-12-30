@@ -25,7 +25,7 @@ An independent, open-source Chrome / Edge (Manifest V3) browser extension for po
 ## Permissions & Privacy (Least-Privilege)
 - **`storage` only:** Stores your settings, theme/language preference, and saved comparison listings strictly locally in your browser.
 - **No broad site access:** There is **no** `<all_urls>` permission; content scripts run exclusively on the two supported Turkish car listing platforms and never access banking, email, or other sites.
-- **AI API endpoints:** Used solely to send listing analysis requests to the AI provider you choose (Gemini / Groq / OpenAI).
+- **AI API & GitHub Update Check:** Used solely to send listing analysis requests to your chosen AI provider (Gemini / Groq / OpenAI) and to check the public GitHub Releases API for newer extension versions.
 
 ## Running Automated Tests
 ```bash

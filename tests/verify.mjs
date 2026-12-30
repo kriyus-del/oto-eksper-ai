@@ -9,6 +9,7 @@ import { calculateMtv2026 } from '../lib/mtv.js';
 import { analyzeListingLocally, extractTramerAmount, parseBodyCondition } from '../lib/analyzer.js';
 import { parseJsonFromModelText, mergeAiWithLocal } from '../lib/aiService.js';
 import { findMatchingEmsals, buildLocalAlternatives } from '../lib/emsal.js';
+import { compareSemver } from '../lib/updater.js';
 
 const require = createRequire(import.meta.url);
 const i18n = require('../lib/i18n.js');
@@ -247,5 +248,12 @@ assert.ok(hoodOnly.conditionCap > roofOnly.conditionCap, `Kaput (${hoodOnly.cond
 assert.equal(fenderOnly.maxPartTier, 1, 'Çamurluk Seviye 1 (Kozmetik) olmalı');
 assert.equal(roofOnly.level, 'critical', 'Tavan boyası critical uyarı olmalı');
 console.log(`✅ 10. Parça önem hiyerarşisi doğrulandı: Çamurluk (${fenderOnly.conditionCap}/20) > Kapı (${doorOnly.conditionCap}/20) > Kaput (${hoodOnly.conditionCap}/20) > Tavan (${roofOnly.conditionCap}/20).`);
+
+// 11. Semver Sürüm Karşılaştırma (GitHub Güncelleme Kontrolü) Testi
+assert.equal(compareSemver('v1.4.1', '1.4.0'), 1);
+assert.equal(compareSemver('v2.0.0', '1.9.9'), 1);
+assert.equal(compareSemver('v1.4.0', '1.4.0'), 0);
+assert.equal(compareSemver('1.3.1', '1.4.0'), -1);
+console.log('✅ 11. GitHub sürüm karşılaştırma (semver) doğrulandı.');
 
 console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');

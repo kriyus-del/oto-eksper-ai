@@ -6,6 +6,7 @@ import { analyzeListingLocally } from './lib/analyzer.js';
 import { runAiAnalysis } from './lib/aiService.js';
 import { calculateMtv2026 } from './lib/mtv.js';
 import { findMatchingEmsals } from './lib/emsal.js';
+import { fetchLatestGitHubRelease, UPDATE_CHECK_INTERVAL_MS } from './lib/updater.js';
 
 const DEFAULT_SETTINGS = {
   aiProvider: 'gemini',
@@ -19,9 +20,13 @@ const DEFAULT_SETTINGS = {
   language: 'auto',
   onboardingCompleted: false,
   autoOpenPanel: true,
+  autoCheckUpdates: true,
+  dismissedUpdateVersion: '',
   panelSide: 'right',
   annualKm: 15000
 };
+
+const UPDATE_CACHE_KEY = 'otoEksperUpdateCache';
 
 function resolveLanguage(pref) {
   if (pref === 'tr' || pref === 'en') return pref;
@@ -33,11 +38,80 @@ function resolveLanguage(pref) {
   }
 }
 
+function getCurrentExtensionVersion() {
+  try {
+    return chrome.runtime.getManifest()?.version || '1.4.0';
+  } catch (_) {
+    return '1.4.0';
+  }
+}
+
+async function applyUpdateBadge(updateInfo, settings) {
+  try {
+    const show = Boolean(
+      settings.autoCheckUpdates !== false &&
+      updateInfo?.hasUpdate &&
+      settings.dismissedUpdateVersion !== updateInfo.latestVersion
+    );
+    if (show) {
+      await chrome.action.setBadgeText({ text: 'NEW' });
+      await chrome.action.setBadgeBackgroundColor({ color: '#10b981' });
+    } else {
+      await chrome.action.setBadgeText({ text: '' });
+    }
+  } catch (_) {}
+}
+
+async function getCachedUpdateInfo() {
+  const res = await chrome.storage.local.get(UPDATE_CACHE_KEY);
+  return res[UPDATE_CACHE_KEY] || null;
+}
+
+async function checkForUpdates(force = false) {
+  const settings = await getSettings();
+  const currentVersion = getCurrentExtensionVersion();
+  const cached = await getCachedUpdateInfo();
+
+  if (!force) {
+    if (settings.autoCheckUpdates === false) {
+      await applyUpdateBadge(null, settings);
+      return { currentVersion, hasUpdate: false, disabled: true };
+    }
+    if (cached && cached.currentVersion === currentVersion && (Date.now() - (cached.checkedAt || 0)) < UPDATE_CHECK_INTERVAL_MS) {
+      await applyUpdateBadge(cached, settings);
+      return {
+        ...cached,
+        dismissed: settings.dismissedUpdateVersion === cached.latestVersion
+      };
+    }
+  }
+
+  try {
+    const info = await fetchLatestGitHubRelease(currentVersion);
+    await chrome.storage.local.set({ [UPDATE_CACHE_KEY]: info });
+    await applyUpdateBadge(info, settings);
+    return {
+      ...info,
+      dismissed: settings.dismissedUpdateVersion === info.latestVersion
+    };
+  } catch (err) {
+    if (cached && cached.currentVersion === currentVersion) {
+      return { ...cached, error: err?.message, dismissed: settings.dismissedUpdateVersion === cached.latestVersion };
+    }
+    return { currentVersion, latestVersion: currentVersion, hasUpdate: false, error: err?.message || 'Kontrol edilemedi.' };
+  }
+}
+
 // Eklenti ilk kez kurulduğunda başlangıç/kurulum ekranını otomatik aç
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
     chrome.tabs.create({ url: chrome.runtime.getURL('onboarding/welcome.html') });
   }
+  checkForUpdates(false).catch(() => {});
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  checkForUpdates(false).catch(() => {});
 });
 
 const MARKET_CACHE_KEY = 'otoEksperMarketCache';
@@ -169,13 +243,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               ? settings.groqApiKey
               : settings.geminiApiKey;
           const hasApiKey = Boolean(activeKey?.trim());
+          const updateInfo = await checkForUpdates(false);
           sendResponse({
             ok: true,
             mtv: baseContext.mtv,
             emsalStats,
             damageAlert: baseContext.damageAlert,
+            updateInfo,
             settings: {
               autoOpenPanel: settings.autoOpenPanel !== false,
+              autoCheckUpdates: settings.autoCheckUpdates !== false,
               panelSide: settings.panelSide || 'right',
               theme: settings.theme || 'dark',
               language: settings.language || 'auto',
@@ -184,6 +261,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               aiProvider: settings.aiProvider
             }
           });
+          break;
+        }
+
+        case 'CHECK_UPDATES': {
+          const updateInfo = await checkForUpdates(Boolean(message.force));
+          sendResponse({ ok: true, updateInfo });
+          break;
+        }
+
+        case 'DISMISS_UPDATE': {
+          const ver = String(message.version || '');
+          const next = await saveSettings({ dismissedUpdateVersion: ver });
+          await applyUpdateBadge(await getCachedUpdateInfo(), next);
+          sendResponse({ ok: true });
           break;
         }
 

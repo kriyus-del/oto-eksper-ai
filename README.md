@@ -25,7 +25,7 @@ Türkiye'deki popüler araç ilan siteleri için geliştirilmiş; ilan bilgileri
 ## İzinler ve Gizlilik (Minimum İzin Prensibi)
 - **`storage`:** Yalnızca ayarlarınızı, tema/dil tercihinizi ve kaydettiğiniz ilan karşılaştırmalarını kendi tarayıcınızda saklar.
 - **Sadece desteklenen ilan siteleri:** Eklenti yalnızca desteklenen 2 araç ilan sitesinde çalışır; banka, e-posta, sosyal medya veya başka hiçbir siteye erişimi yoktur (`<all_urls>` izni yoktur).
-- **AI API uç noktaları:** Yalnızca seçtiğiniz yapay zeka sağlayıcısına (Gemini / Groq / OpenAI) analiz isteği göndermek için kullanılır.
+- **AI API & GitHub Sürüm Kontrolü:** Yalnızca seçtiğiniz yapay zeka sağlayıcısına (Gemini / Groq / OpenAI) analiz isteği göndermek ve yeni sürüm çıktığında bildirim gösterebilmek için GitHub Releases API'sini kontrol etmek amacıyla kullanılır.
 
 ## Testleri Çalıştırma
 ```bash

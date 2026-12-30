@@ -31,8 +31,11 @@ function applyPopupLanguage(langPref) {
   setTxt('opt-theme-light', t.optLight);
   setTxt('lbl-set-km', t.lblAnnualKm);
   setTxt('lbl-set-autoopen', t.chkAutoOpen);
+  setTxt('lbl-set-autoupdate', t.updAutoCheck);
   setTxt('btn-save-settings', t.popSaveBtn);
+  setTxt('btn-check-updates', `${t.updCheckBtn} (v1.4.0)`);
   setTxt('btn-open-onboarding', t.popOpenOnbBtn);
+  setTxt('pop-update-dl', t.updDownloadZip);
   setTxt('pop-bug-link', t.footerBug);
   const priv = document.getElementById('pop-privacy');
   if (priv) priv.innerHTML = t.popPrivacy;
@@ -174,6 +177,7 @@ async function loadSettings() {
   document.body.classList.toggle('theme-light', s.theme === 'light');
   document.getElementById('set-annual-km').value = s.annualKm || 15000;
   document.getElementById('set-autoopen').checked = s.autoOpenPanel !== false;
+  document.getElementById('set-autoupdate').checked = s.autoCheckUpdates !== false;
   toggleProviderFields();
 
   const t = window.OtoEksperI18n.getStrings(currentLang);
@@ -214,7 +218,8 @@ document.getElementById('btn-save-settings').addEventListener('click', async () 
     openaiModel: document.getElementById('set-openai-model').value,
     theme: document.getElementById('set-theme').value || 'dark',
     annualKm: parseInt(document.getElementById('set-annual-km').value, 10) || 15000,
-    autoOpenPanel: document.getElementById('set-autoopen').checked
+    autoOpenPanel: document.getElementById('set-autoopen').checked,
+    autoCheckUpdates: document.getElementById('set-autoupdate').checked
   };
   const resp = await sendMsg({ type: 'SAVE_SETTINGS', settings });
   const msg = document.getElementById('save-msg');
@@ -228,7 +233,39 @@ document.getElementById('btn-save-settings').addEventListener('click', async () 
   }
 });
 
+// Güncelleme kontrolü (Popup açılınca önbellekten / 6 saatte bir + manuel buton)
+async function refreshUpdateStatus(force = false) {
+  const t = window.OtoEksperI18n.getStrings(currentLang);
+  const msgEl = document.getElementById('update-check-msg');
+  const btn = document.getElementById('btn-check-updates');
+  if (force && btn) {
+    btn.disabled = true;
+    msgEl.textContent = t.updChecking;
+  }
+
+  const resp = await sendMsg({ type: 'CHECK_UPDATES', force });
+  if (btn) btn.disabled = false;
+
+  const banner = document.getElementById('pop-update-banner');
+  if (resp.ok && resp.updateInfo) {
+    const u = resp.updateInfo;
+    if (u.hasUpdate && !u.disabled) {
+      banner.classList.remove('hidden');
+      document.getElementById('pop-update-text').textContent = t.updBannerTitle(u.latestVersion);
+      document.getElementById('pop-update-dl').href = u.downloadUrl;
+      if (force) msgEl.textContent = t.updAvailableMsg(u.latestVersion);
+    } else {
+      banner.classList.add('hidden');
+      if (force) msgEl.textContent = u.error ? t.updErrMsg : t.updUpToDate(u.currentVersion);
+    }
+  } else if (force) {
+    msgEl.textContent = t.updErrMsg;
+  }
+}
+
+document.getElementById('btn-check-updates').addEventListener('click', () => refreshUpdateStatus(true));
+
 // Başlat
 loadComparisons();
-loadSettings();
+loadSettings().then(() => refreshUpdateStatus(false));
 recalcMtv();

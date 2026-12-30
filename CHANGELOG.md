@@ -1,5 +1,13 @@
 # Değişiklik Notları (Changelog)
 
+## v1.4.0 (30 Aralık 2026)
+### Otomatik GitHub Güncelleme Bildirimi
+- **Otomatik Sürüm Kontrolü (6 Saatte Bir):** Eklenti arka planda GitHub Releases API üzerinden yeni sürüm çıkıp çıkmadığını otomatik kontrol eder.
+- **3 Noktada Güncelleme Bildirimi:** Yeni sürüm çıktığında tarayıcı simgesinde yeşil **`NEW`** rozeti, yan panelin üstünde tek tıkla **⬇️ İndir (.zip)** şeridi ve eklenti popup'ında bildirim görünür.
+- **Ayarlarda Manuel Kontrol & Aç/Kapa:** Hem yan panel ayarlarına hem popup ayarlarına **"🔄 Şimdi Kontrol Et"** butonu ve **"Yeni sürüm çıkınca otomatik bildir"** anahtarı eklendi (TR / EN).
+
+---
+
 ## v1.3.1 (30 Aralık 2026)
 ### 4 Kademeli Parça Önem Seviyelendirmesi
 - **🟢 Seviye 1 — Kozmetik (Tampon / Marşpiyel / Çamurluk):** Piyasada pek sorun edilmeyen çamurluk/tampon boyaları çok hafif ceza alır (çamurluk boyası `-1`, tampon `-0.5`, genel tavan 91–95/100) ve hafif kozmetik bilgi bandıyla gösterilir.
