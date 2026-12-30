@@ -942,8 +942,14 @@
     `;
   }
 
-  function renderOverviewTab(report, listing, t, lang) {
+  function renderOverviewTab(report, listing, t, lang, state) {
     const v = report.verdict || { label: t.modeAiLabel, color: '#10b981', emoji: '🚗' };
+    const includeKasko = state?.financeState?.includeKasko !== false;
+    const turnkey = window.OtoEksperFinance.calculateTurnkeyCost({
+      priceTL: listing.priceTL,
+      sixMonthMtvTL: report.mtv?.sixMonthTL || 0,
+      includeKasko
+    });
     const catsHtml = (report.categories || []).map(cat => {
       const pct = Math.round((cat.score / cat.max) * 100);
       const col = getBarColor(pct);
@@ -1013,6 +1019,15 @@
           <div class="oe-stat-val">${fmtNum(listing.km)} km</div>
           <div class="oe-stat-sub">${esc(listing.year || '—')} ${t.modelAgeSuffix} • ${esc(report.mtv?.vehicleAge || '—')} ${t.ageWord}</div>
         </div>
+        ${turnkey.priceTL > 0 ? `
+        <div class="oe-stat" style="grid-column:span 2; display:flex; justify-content:space-between; align-items:center; gap:8px; border-color:rgba(52,211,153,0.32);">
+          <div style="min-width:0;">
+            <div class="oe-stat-label">${t.turnkeyOverviewLbl}</div>
+            <div class="oe-stat-val" style="color:#34d399;">${fmtTL(turnkey.grandTotalTL)}</div>
+            <div class="oe-stat-sub">${esc(t.turnkeyOverviewSub(fmtTL(turnkey.extrasTotalTL)))}</div>
+          </div>
+          <button class="oe-btn-secondary" data-jump-tab="cost" style="padding:5px 9px; font-size:10.5px; flex-shrink:0;">${t.turnkeyDetailBtn}</button>
+        </div>` : ''}
       </div>
 
       <div class="oe-card">
@@ -1723,7 +1738,7 @@
         bodyHtml += `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>`;
       }
 
-      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing, t, lang);
+      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing, t, lang, state);
       else if (activeTab === 'proscons') bodyHtml += renderProsConsTab(report, t);
       else if (activeTab === 'alts') bodyHtml += renderAlternativesTab(report, listing, t);
       else if (activeTab === 'cost') bodyHtml += renderCostMtvTab(report, listing, t, state);
