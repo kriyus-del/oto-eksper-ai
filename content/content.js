@@ -8,7 +8,7 @@
   'use strict';
 
   const HOST_ID = 'oto-eksper-ai-shadow-host';
-  const PANEL_WIDTH_PX = 425;
+  const PANEL_WIDTH_PX = 480;
   let shadowRoot = null;
   let lastAnalyzedUrl = '';
   let lastHarvestedUrl = '';

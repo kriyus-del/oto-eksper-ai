@@ -134,8 +134,8 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: 425px;
-      max-width: 94vw;
+      width: 480px;
+      max-width: 95vw;
       background: rgba(11, 17, 32, 0.98);
       backdrop-filter: blur(18px);
       border-left: 1px solid rgba(148, 163, 184, 0.22);
@@ -304,9 +304,9 @@
       background: transparent;
       border: 1px solid transparent;
       color: #94a3b8;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 7px 3px;
+      padding: 8px 4px;
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.15s;
@@ -506,8 +506,8 @@
       margin-bottom: 6px;
     }
     .oe-summary-text {
-      font-size: 12px;
-      line-height: 1.48;
+      font-size: 12.5px;
+      line-height: 1.5;
       color: #cbd5e1;
       margin: 0;
     }
@@ -516,21 +516,21 @@
     .oe-stat-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 9px;
     }
     .oe-stat {
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(148, 163, 184, 0.12);
       border-radius: 11px;
-      padding: 10px 11px;
+      padding: 11px 12px;
     }
     .oe-stat-label {
-      font-size: 10.5px;
+      font-size: 11px;
       color: #94a3b8;
       margin-bottom: 3px;
     }
     .oe-stat-val {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
       color: #f8fafc;
     }
