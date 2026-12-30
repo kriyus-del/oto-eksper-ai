@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "OtoEksper AI — Yapay Zeka Araç İlan Analizörü",
   "short_name": "OtoEksper AI",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "description": "Araç ilanlarını okur; sıfır fiyatını ve kronik sorunları yapay zeka ile araştırır, 2026 6 aylık MTV hesaplar ve 100 üzerinden puanlar.",
   "permissions": [
     "storage"

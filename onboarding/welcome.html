@@ -3,78 +3,134 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OtoEksper AI — Welcome / Hoş Geldiniz</title>
+  <title>OtoEksper AI — Kurulum</title>
   <link rel="stylesheet" href="welcome.css" />
 </head>
 <body class="theme-dark">
   <div class="shell">
     <header class="hero">
-      <div class="brand-badge">
-        <span class="logo">🚗</span>
-        <div>
-          <h1 id="onb-title">OtoEksper AI'a Hoş Geldiniz</h1>
-          <p id="onb-sub">Araç ilanları için Yapay Zeka Analizörü ve 2026 MTV Hesaplayıcı</p>
+      <div class="brand-row">
+        <div class="brand-badge">
+          <div class="logo-wrap">
+            <img src="../icons/icon128.png" alt="OtoEksper AI" />
+          </div>
+          <div>
+            <div class="title-line">
+              <h1 id="onb-title">OtoEksper AI'a Hoş Geldiniz</h1>
+              <span class="ver-chip">v2.0.0</span>
+            </div>
+            <p id="onb-sub">Araç ilanları için Yapay Zeka Analizörü ve 2026 MTV Hesaplayıcı</p>
+          </div>
         </div>
       </div>
 
-      <div class="stepper" id="stepper">
-        <div class="step-pill active" data-step="1"><span>1</span> <b id="pill-1">Dil & Tema</b></div>
-        <div class="step-line"></div>
-        <div class="step-pill" data-step="2"><span>2</span> <b id="pill-2">AI Seçimi</b></div>
-        <div class="step-line"></div>
-        <div class="step-pill" data-step="3"><span>3</span> <b id="pill-3">API Anahtarı</b></div>
-      </div>
+      <nav class="stepper" id="stepper" aria-label="Kurulum adımları">
+        <button type="button" class="step-pill active" data-step="1">
+          <span class="step-num">1</span>
+          <b id="pill-1">Dil & Tema</b>
+        </button>
+        <div class="step-line" data-line="1"></div>
+        <button type="button" class="step-pill" data-step="2">
+          <span class="step-num">2</span>
+          <b id="pill-2">AI Seçimi</b>
+        </button>
+        <div class="step-line" data-line="2"></div>
+        <button type="button" class="step-pill" data-step="3">
+          <span class="step-num">3</span>
+          <b id="pill-3">API Anahtarı</b>
+        </button>
+      </nav>
     </header>
 
     <main class="card">
       <!-- ADIM 1: DİL & TEMA SEÇİMİ -->
       <section class="step-panel active" id="step-1">
-        <h2 id="s1-title">Dilinizi ve Temanızı Seçin</h2>
-        <p class="subtitle" id="s1-sub">Tarayıcı diliniz otomatik seçildi; isterseniz aşağıdan değiştirebilirsiniz.</p>
-
-        <div class="sub-label" id="lang-label">Dil Seçimi / Language</div>
-        <div class="lang-grid">
-          <button type="button" class="lang-card selected" data-lang="tr" id="pick-tr">
-            <span class="lang-flag">🇹🇷</span>
-            <div>
-              <strong>Türkçe</strong>
-              <span>Arayüz ve AI raporları Türkçe</span>
-            </div>
-          </button>
-          <button type="button" class="lang-card" data-lang="en" id="pick-en">
-            <span class="lang-flag">🇬🇧</span>
-            <div>
-              <strong>English</strong>
-              <span>Full English UI & AI reports</span>
-            </div>
-          </button>
+        <div class="panel-head">
+          <h2 id="s1-title">Dilinizi ve Temanızı Seçin</h2>
+          <p class="subtitle" id="s1-sub">Tarayıcı diliniz otomatik seçildi; isterseniz aşağıdan değiştirebilirsiniz.</p>
         </div>
 
-        <div class="sub-label" id="theme-label">Görünüm Teması</div>
-        <div class="theme-grid">
-          <button type="button" class="theme-card selected" data-theme="dark" id="pick-dark">
-            <div class="preview preview-dark">
-              <div class="pv-top"><span>🚗 OtoEksper AI</span><span class="pv-score">84</span></div>
-              <div class="pv-bar"><i style="width:82%"></i></div>
-              <div class="pv-lines"><i></i><i style="width:70%"></i></div>
-            </div>
-            <div class="theme-meta">
-              <strong id="dark-title">🌙 Siyah Mod (Karanlık)</strong>
-              <span id="dark-sub">Göz yormayan modern koyu arayüz</span>
-            </div>
-          </button>
+        <div class="section-block">
+          <div class="sub-label" id="lang-label">Dil Seçimi / Language</div>
+          <div class="lang-grid">
+            <button type="button" class="choice-card lang-card selected" data-lang="tr" id="pick-tr">
+              <span class="lang-code">TR</span>
+              <div class="choice-text">
+                <strong>Türkçe</strong>
+                <span>Arayüz ve AI raporları Türkçe</span>
+              </div>
+              <span class="check-dot" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="choice-card lang-card" data-lang="en" id="pick-en">
+              <span class="lang-code">EN</span>
+              <div class="choice-text">
+                <strong>English</strong>
+                <span>Full English UI & AI reports</span>
+              </div>
+              <span class="check-dot" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
 
-          <button type="button" class="theme-card" data-theme="light" id="pick-light">
-            <div class="preview preview-light">
-              <div class="pv-top"><span>🚗 OtoEksper AI</span><span class="pv-score">84</span></div>
-              <div class="pv-bar"><i style="width:82%"></i></div>
-              <div class="pv-lines"><i></i><i style="width:70%"></i></div>
-            </div>
-            <div class="theme-meta">
-              <strong id="light-title">☀️ Beyaz Mod (Aydınlık)</strong>
-              <span id="light-sub">İlan siteleriyle uyumlu ferah görünüm</span>
-            </div>
-          </button>
+        <div class="section-block">
+          <div class="sub-label" id="theme-label">Görünüm Teması</div>
+          <div class="theme-grid">
+            <button type="button" class="choice-card theme-card selected" data-theme="dark" id="pick-dark">
+              <div class="preview preview-dark">
+                <div class="pv-header">
+                  <span class="pv-brand"><img src="../icons/icon32.png" alt="" />OtoEksper AI</span>
+                  <span class="pv-pill">Gemini</span>
+                </div>
+                <div class="pv-hero">
+                  <span class="pv-ring">84</span>
+                  <div class="pv-hero-lines">
+                    <i class="w-45 accent"></i>
+                    <i class="w-90"></i>
+                    <i class="w-70"></i>
+                  </div>
+                </div>
+                <div class="pv-metrics">
+                  <div><i></i><b></b></div>
+                  <div><i></i><b></b></div>
+                </div>
+              </div>
+              <div class="theme-footer">
+                <div class="theme-meta">
+                  <strong id="dark-title">Siyah Mod (Karanlık)</strong>
+                  <span id="dark-sub">Göz yormayan modern koyu arayüz</span>
+                </div>
+                <span class="check-dot" aria-hidden="true"></span>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card theme-card" data-theme="light" id="pick-light">
+              <div class="preview preview-light">
+                <div class="pv-header">
+                  <span class="pv-brand"><img src="../icons/icon32.png" alt="" />OtoEksper AI</span>
+                  <span class="pv-pill">Gemini</span>
+                </div>
+                <div class="pv-hero">
+                  <span class="pv-ring">84</span>
+                  <div class="pv-hero-lines">
+                    <i class="w-45 accent"></i>
+                    <i class="w-90"></i>
+                    <i class="w-70"></i>
+                  </div>
+                </div>
+                <div class="pv-metrics">
+                  <div><i></i><b></b></div>
+                  <div><i></i><b></b></div>
+                </div>
+              </div>
+              <div class="theme-footer">
+                <div class="theme-meta">
+                  <strong id="light-title">Beyaz Mod (Aydınlık)</strong>
+                  <span id="light-sub">İlan siteleriyle uyumlu ferah görünüm</span>
+                </div>
+                <span class="check-dot" aria-hidden="true"></span>
+              </div>
+            </button>
+          </div>
         </div>
 
         <div class="actions end">
@@ -84,31 +140,36 @@
 
       <!-- ADIM 2: AI SAĞLAYICI SEÇİMİ -->
       <section class="step-panel" id="step-2">
-        <h2 id="s2-title">Yapay Zeka Sağlayıcınızı Seçin</h2>
-        <p class="subtitle" id="s2-sub">İlanları 100 üzerinden puanlayacak, kronik sorunları ve alternatif araçları araştıracak AI motorunu seçin.</p>
+        <div class="panel-head">
+          <h2 id="s2-title">Yapay Zeka Sağlayıcınızı Seçin</h2>
+          <p class="subtitle" id="s2-sub">İlanları 100 üzerinden puanlayacak, kronik sorunları ve alternatif araçları araştıracak AI motorunu seçin.</p>
+        </div>
 
         <div class="provider-grid">
-          <button type="button" class="provider-card selected" data-provider="gemini">
-            <div class="prov-head">
-              <strong>✨ Google Gemini</strong>
+          <button type="button" class="choice-card provider-card selected" data-provider="gemini">
+            <div class="prov-top">
               <span class="tag tag-green" id="tag-gem">Google Aramalı</span>
+              <span class="check-dot" aria-hidden="true"></span>
             </div>
+            <strong>Google Gemini</strong>
             <p id="desc-gem">Canlı Google aramasıyla güncel 2026 sıfır fiyatlarını ve kaynaklarını getirebilir.</p>
           </button>
 
-          <button type="button" class="provider-card" data-provider="groq">
-            <div class="prov-head">
-              <strong>⚡ Groq (Llama 3.3 70B)</strong>
+          <button type="button" class="choice-card provider-card" data-provider="groq">
+            <div class="prov-top">
               <span class="tag tag-blue" id="tag-groq">Kartsız Ücretsiz</span>
+              <span class="check-dot" aria-hidden="true"></span>
             </div>
+            <strong>Groq (Llama 3.3 70B)</strong>
             <p id="desc-groq">Kredi kartı istemez, 30 saniyede ücretsiz anahtar alınır ve çok hızlı analiz yapar.</p>
           </button>
 
-          <button type="button" class="provider-card" data-provider="openai">
-            <div class="prov-head">
-              <strong>🧠 OpenAI (GPT-4o)</strong>
+          <button type="button" class="choice-card provider-card" data-provider="openai">
+            <div class="prov-top">
               <span class="tag tag-amber" id="tag-oai">Pro Seçenek</span>
+              <span class="check-dot" aria-hidden="true"></span>
             </div>
+            <strong>OpenAI (GPT-4o)</strong>
             <p id="desc-oai">Mevcut OpenAI API krediniz varsa GPT-4o / GPT-4o-mini ile analiz yapabilirsiniz.</p>
           </button>
         </div>
@@ -126,8 +187,10 @@
 
       <!-- ADIM 3: API ANAHTARI -->
       <section class="step-panel" id="step-3">
-        <h2 id="step3-title">API Anahtarınızı Ekleyin</h2>
-        <p class="subtitle" id="step3-desc">Anahtarınız yalnızca kendi tarayıcınızda saklanır, başka hiçbir sunucuya gönderilmez.</p>
+        <div class="panel-head">
+          <h2 id="step3-title">API Anahtarınızı Ekleyin</h2>
+          <p class="subtitle" id="step3-desc">Anahtarınız yalnızca kendi tarayıcınızda saklanır, başka hiçbir sunucuya gönderilmez.</p>
+        </div>
 
         <div class="guide-box" id="key-guide"></div>
 
@@ -135,25 +198,35 @@
           <label for="onb-apikey" id="lbl-apikey">API Anahtarı</label>
           <div class="input-wrap">
             <input type="password" id="onb-apikey" placeholder="API key..." autocomplete="off" />
-            <button type="button" class="toggle-eye" id="toggle-eye" title="Show / Hide">👁️</button>
+            <button type="button" class="toggle-eye" id="toggle-eye" title="Göster / Gizle" aria-label="Show or hide API key">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
 
         <div class="field-box">
-          <label for="onb-side" id="lbl-side">Yan Panel Açılış Konumu</label>
-          <select id="onb-side">
-            <option value="right" id="opt-side-right" selected>Sağ Taraf</option>
-            <option value="left" id="opt-side-left">Sol Taraf</option>
-          </select>
+          <label id="lbl-side">Yan Panel Açılış Konumu</label>
+          <div class="side-grid">
+            <button type="button" class="choice-card side-card selected" data-side="right" id="pick-side-right">
+              <span class="side-mini side-mini-right"><i></i></span>
+              <span id="opt-side-right">Sağ Taraf</span>
+              <span class="check-dot" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="choice-card side-card" data-side="left" id="pick-side-left">
+              <span class="side-mini side-mini-left"><i></i></span>
+              <span id="opt-side-left">Sol Taraf</span>
+              <span class="check-dot" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
 
         <div class="status-msg" id="onb-status"></div>
 
         <div class="actions">
           <button type="button" class="btn-secondary" id="back-3">← Geri</button>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-secondary" id="skip-key">Şimdilik Geç</button>
-            <button type="button" class="btn-primary" id="finish-btn">🚀 Kaydet & Kurulumu Tamamla</button>
+          <div class="actions-right">
+            <button type="button" class="btn-ghost" id="skip-key">Şimdilik Geç</button>
+            <button type="button" class="btn-primary" id="finish-btn">Kaydet & Kurulumu Tamamla</button>
           </div>
         </div>
       </section>
@@ -161,22 +234,26 @@
       <!-- TAMAMLANDI EKRANI -->
       <section class="step-panel" id="step-done">
         <div class="done-box">
-          <div class="done-icon">🎉</div>
+          <div class="done-badge" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
           <h2 id="done-title">OtoEksper AI Hazır!</h2>
           <p class="subtitle" id="done-sub"></p>
+          <div class="done-summary" id="done-summary"></div>
           <div class="launch-links">
-            <a href="https://github.com/kriyus-del/oto-eksper-ai" target="_blank" rel="noopener" class="btn-secondary">🐙 GitHub Repo</a>
+            <a href="https://github.com/kriyus-del/oto-eksper-ai" target="_blank" rel="noopener" class="btn-secondary">GitHub Repo ↗</a>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="foot">
-      <div id="onb-foot">🔒 Verileriniz cihazınızda kalır • Ayarları istediğiniz zaman paneldeki <strong>⚙️</strong> simgesinden değiştirebilirsiniz.</div>
-      <span style="display:inline-flex; gap:14px; margin-top:6px;">
-        <a href="https://github.com/kriyus-del" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none; font-weight:700;">🐙 GitHub (kriyus-del)</a>
-        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug" target="_blank" rel="noopener" style="color:#f87171; text-decoration:none; font-weight:700;" id="onb-bug-link">🐞 Bug Bildir</a>
-      </span>
+      <div id="onb-foot">Verileriniz yalnızca cihazınızda saklanır · Ayarları istediğiniz zaman paneldeki ayarlar ikonundan değiştirebilirsiniz.</div>
+      <div class="foot-links">
+        <a href="https://github.com/kriyus-del" target="_blank" rel="noopener">GitHub (kriyus-del)</a>
+        <span>·</span>
+        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug" target="_blank" rel="noopener" id="onb-bug-link">Bug Bildir</a>
+      </div>
     </footer>
   </div>
 

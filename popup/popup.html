@@ -9,7 +9,9 @@
 <body>
   <header class="header">
     <div class="brand">
-      <div class="logo">🚗</div>
+      <div class="logo">
+        <img src="../icons/icon48.png" alt="OtoEksper AI" />
+      </div>
       <div>
         <h1>OtoEksper AI</h1>
         <p id="pop-sub">Yapay Zeka Araç İlan Analizörü</p>
@@ -20,13 +22,13 @@
 
   <div class="update-banner hidden" id="pop-update-banner">
     <div id="pop-update-text"></div>
-    <a href="#" target="_blank" rel="noopener" id="pop-update-dl" class="upd-dl-btn">⬇️ İndir</a>
+    <a href="#" target="_blank" rel="noopener" id="pop-update-dl" class="upd-dl-btn">İndir (.zip)</a>
   </div>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="compare" id="tab-btn-compare">⭐ Karşılaştır</button>
-    <button class="tab" data-tab="mtv" id="tab-btn-mtv">🏛️ 2026 MTV</button>
-    <button class="tab" data-tab="settings" id="tab-btn-settings">⚙️ Ayarlar</button>
+    <button class="tab active" data-tab="compare" id="tab-btn-compare">Karşılaştır</button>
+    <button class="tab" data-tab="mtv" id="tab-btn-mtv">2026 MTV</button>
+    <button class="tab" data-tab="settings" id="tab-btn-settings">Ayarlar</button>
   </nav>
 
   <main class="content">
@@ -102,9 +104,9 @@
         <div class="field-row">
           <label for="set-lang" id="lbl-set-lang">Dil / Language</label>
           <select id="set-lang">
-            <option value="auto" id="opt-lang-auto">🌐 Otomatik (Tarayıcı Dili)</option>
-            <option value="tr">🇹🇷 Türkçe</option>
-            <option value="en">🇬🇧 English</option>
+            <option value="auto" id="opt-lang-auto">Otomatik (Tarayıcı Dili)</option>
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
           </select>
         </div>
 
@@ -112,15 +114,15 @@
           <label for="set-provider" id="lbl-set-provider">AI Analiz Sağlayıcısı</label>
           <select id="set-provider">
             <option value="gemini">Gemini + Google Arama</option>
-            <option value="groq">Groq — Llama 3.3 70B (Ücretsiz • Kartsız • Çok Hızlı)</option>
+            <option value="groq">Groq — Llama 3.3 70B (Ücretsiz • Kartsız)</option>
             <option value="openai">OpenAI (GPT-4o / 4o-mini)</option>
           </select>
         </div>
 
-        <div id="gemini-fields">
+        <div id="gemini-fields" class="sub-fields">
           <div class="field-row">
             <label for="set-gemini-key">
-              Gemini API Anahtarı
+              <span>Gemini API Anahtarı</span>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Al ↗</a>
             </label>
             <input type="password" id="set-gemini-key" placeholder="AIzaSy..." />
@@ -128,19 +130,19 @@
           <div class="field-row">
             <label for="set-gemini-model">Gemini Modeli</label>
             <select id="set-gemini-model">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Önerilen • Hızlı)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Önerilen)</option>
               <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-              <option value="gemini-3.8-flash">gemini-3.8-flash (Gelişmiş Flash)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash</option>
               <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-              <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Derin Analiz)</option>
+              <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
             </select>
           </div>
         </div>
 
-        <div id="groq-fields" class="hidden">
+        <div id="groq-fields" class="sub-fields hidden">
           <div class="field-row">
             <label for="set-groq-key">
-              Groq API Anahtarı (Kartsız Ücretsiz)
+              <span>Groq API Anahtarı (Ücretsiz)</span>
               <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Ücretsiz Al ↗</a>
             </label>
             <input type="password" id="set-groq-key" placeholder="gsk_..." />
@@ -154,7 +156,7 @@
           </div>
         </div>
 
-        <div id="openai-fields" class="hidden">
+        <div id="openai-fields" class="sub-fields hidden">
           <div class="field-row">
             <label for="set-openai-key">OpenAI API Anahtarı</label>
             <input type="password" id="set-openai-key" placeholder="sk-..." />
@@ -168,17 +170,18 @@
           </div>
         </div>
 
-        <div class="field-row">
-          <label for="set-theme" id="lbl-set-theme">Görünüm Teması</label>
-          <select id="set-theme">
-            <option value="dark" id="opt-theme-dark">🌙 Siyah Mod (Karanlık)</option>
-            <option value="light" id="opt-theme-light">☀️ Beyaz Mod (Aydınlık)</option>
-          </select>
-        </div>
-
-        <div class="field-row">
-          <label for="set-annual-km" id="lbl-set-km">Yıllık Ortalama Kullanımınız (KM)</label>
-          <input type="number" id="set-annual-km" min="2000" max="100000" step="1000" value="15000" />
+        <div class="two-col">
+          <div class="field-row">
+            <label for="set-theme" id="lbl-set-theme">Görünüm Teması</label>
+            <select id="set-theme">
+              <option value="dark" id="opt-theme-dark">Siyah Mod</option>
+              <option value="light" id="opt-theme-light">Beyaz Mod</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="set-annual-km" id="lbl-set-km">Yıllık KM</label>
+            <input type="number" id="set-annual-km" min="2000" max="100000" step="1000" value="15000" />
+          </div>
         </div>
 
         <label class="checkbox-row">
@@ -191,20 +194,22 @@
           <span id="lbl-set-autoupdate">GitHub'da yeni sürüm çıkınca otomatik bildir</span>
         </label>
 
-        <button class="btn-save" id="btn-save-settings">💾 Ayarları Kaydet</button>
-        <button class="btn-secondary" id="btn-check-updates">🔄 Güncellemeleri Kontrol Et (v1.6.0)</button>
+        <button class="btn-save" id="btn-save-settings">Ayarları Kaydet</button>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-check-updates">Güncelleme (v2.0.0)</button>
+          <button class="btn-secondary" id="btn-open-onboarding">Kurulum Sihirbazı</button>
+        </div>
         <div class="save-msg" id="update-check-msg"></div>
-        <button class="btn-secondary" id="btn-open-onboarding">✨ Başlangıç Ekranını Aç</button>
         <div class="save-msg" id="save-msg"></div>
       </div>
 
       <div class="support-links">
-        <a href="https://github.com/kriyus-del" target="_blank" rel="noopener">🐙 GitHub (kriyus-del)</a>
-        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug&body=%23%23%23%20Hata%20A%C3%A7%C4%B1klamas%C4%B1%0A%0A%23%23%23%20Ortam%0A-%20Eklenti%20S%C3%BCr%C3%BCm%C3%BC%3A%20v1.6.0" target="_blank" rel="noopener" class="bug-link" id="pop-bug-link">🐞 Bug Bildir</a>
+        <a href="https://github.com/kriyus-del" target="_blank" rel="noopener">GitHub (kriyus-del) ↗</a>
+        <a href="https://github.com/kriyus-del/oto-eksper-ai/issues/new?title=%5BBug%5D%20&labels=bug&body=%23%23%23%20Hata%20A%C3%A7%C4%B1klamas%C4%B1%0A%0A%23%23%23%20Ortam%0A-%20Eklenti%20S%C3%BCr%C3%BCm%C3%BC%3A%20v2.0.0" target="_blank" rel="noopener" class="bug-link" id="pop-bug-link">Bug Bildir ↗</a>
       </div>
 
       <p class="privacy-note" id="pop-privacy">
-        🔒 API anahtarınız yalnızca kendi tarayıcınızda (<code>chrome.storage.local</code>) saklanır ve başka hiçbir sunucuya gönderilmez.
+        API anahtarınız yalnızca kendi tarayıcınızda (<code>chrome.storage.local</code>) saklanır ve başka hiçbir sunucuya gönderilmez.
       </p>
     </section>
   </main>

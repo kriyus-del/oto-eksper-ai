@@ -1,44 +1,18 @@
 # Değişiklik Notları (Changelog)
 
-## v1.6.0 (30 Aralık 2026)
-### Arayüz Yenileme (Sade & Modern Tasarım)
-- **Tek Satırlı Üst Başlık:** Ayrı AI şeridi kaldırılıp model bilgisi ince bir rozet olarak başlığa, yeniden analiz aksiyonu ise üst ikon grubuna taşındı — ilan puanı doğrudan göz hizasında açılır.
-- **Minimal Alt Çizgili Sekmeler:** Emojisiz, ferah `Özet · Maliyet/MTV · Karar · Emsal (Beta) · Teklif` sekme çubuğu.
-- **Kutu Gürültüsünden Arınmış Kartlar:** Birleşik 2×2 metrik + Anahtar Teslim kartı, sade noktalı artı/eksi listeleri, ince 5px kategori çubukları ve hizalı `tabular-nums` rakamlar.
-- **480px Ferah Panel + Gemini 503 Otomatik Yedekleme:** Daha rahat okunabilirlik ve sunucu yoğunluğunda otomatik yedek modele geçiş.
+## v2.0.0 (30 Aralık 2026)
+### Tamamen Yenilenen Sade Arayüz & Yeni Logo
+- **Yeni Vektör Logo & İkon Seti:** Koyu lacivert + zümrüt/camgöbeği modern araba & AI yıldızlı yeni logo tüm arayüze ve eklenti ikonlarına (`16/32/48/128px`) eklendi.
+- **Sade & Ferah Yan Panel (`480px`):** Tek satırlı başlık, kolay basılabilir `34×34px` SVG aksiyon butonları, minimal alt çizgili sekmeler (`Özet · Maliyet/MTV · Karar · Emsal (Beta) · Teklif`), birleşik 2×2 metrik + **Anahtar Teslim** özet kartı ve yönlü sekme/ayarlar geçiş animasyonları.
+- **Yenilenen Kurulum Sihirbazı & Popup:** Kurulum ekranı ve tarayıcı popup'ı yan panelle birebir aynı sade tasarım diline, **Siyah/Beyaz tema** uyumuna ve akıcı sekme animasyonlarına kavuşturuldu.
 
----
-
-## v1.5.0 (30 Aralık 2026)
 ### Yeni Özellikler
-- **📉 Fiyat Geçmişi & İndirim Takibi:** Gezdiğiniz ve incelediğiniz ilanların fiyatlarını yerel olarak takip eder; aynı ilana tekrar girdiğinizde indirim veya zam varsa Özet sekmesinde fiyat tarihçesiyle gösterir.
-- **🏦 Taşıt Kredisi & Anahtar Teslim Gerçek Maliyet Hesaplayıcı:** MTV sekmesine peşinat, vade (`12/24/36/48 ay`), aylık faiz ve KKDF+BSMV vergileriyle canlı **aylık taksit** hesabı + noter, ekspertiz, ilk 6 aylık MTV, trafik sigortası ve opsiyonel kasko dahil **Anahtar Teslim Toplam Maliyet** kartı eklendi.
-- **📲 WhatsApp / Usta Özeti Paylaş & 🖨️ PDF Çıktı:** Tek tıkla WhatsApp formatında özet kopyalama, doğrudan WhatsApp'ta açma ve temiz yazdırılabilir PDF rapor çıktısı eklendi (Teklif sekmesi + alt çubuk).
-
----
-
-## v1.4.0 (30 Aralık 2026)
-### Otomatik GitHub Güncelleme Bildirimi
-- **Otomatik Sürüm Kontrolü (6 Saatte Bir):** Eklenti arka planda GitHub Releases API üzerinden yeni sürüm çıkıp çıkmadığını otomatik kontrol eder.
-- **3 Noktada Güncelleme Bildirimi:** Yeni sürüm çıktığında tarayıcı simgesinde yeşil **`NEW`** rozeti, yan panelin üstünde tek tıkla **⬇️ İndir (.zip)** şeridi ve eklenti popup'ında bildirim görünür.
-- **Ayarlarda Manuel Kontrol & Aç/Kapa:** Hem yan panel ayarlarına hem popup ayarlarına **"🔄 Şimdi Kontrol Et"** butonu ve **"Yeni sürüm çıkınca otomatik bildir"** anahtarı eklendi (TR / EN).
-
----
-
-## v1.3.1 (30 Aralık 2026)
-### 4 Kademeli Parça Önem Seviyelendirmesi
-- **🟢 Seviye 1 — Kozmetik (Tampon / Marşpiyel / Çamurluk):** Piyasada pek sorun edilmeyen çamurluk/tampon boyaları çok hafif ceza alır (çamurluk boyası `-1`, tampon `-0.5`, genel tavan 91–95/100) ve hafif kozmetik bilgi bandıyla gösterilir.
-- **🟡 Seviye 2 — Orta Önemli (Kapılar / Bagaj Kapağı):** Boya `-2`, Değişen `-4` olarak dengeli puan kırılır.
-- **🟠 Seviye 3 — Kritik Parça (Motor Kaputu):** Boya `-3.5`, Değişen `-7` (`max 72/100`) — önden darbe kontrolü uyarısıyla.
-- **🔴 Seviye 4 — Çok Kritik / Yapısal (Tavan / Direk / Şase / Podye / Airbag / Ağır Hasar):** Tavan boyası (`max 64/100`), Tavan değişen/Şase/Airbag (`max 50/100`), Ağır Hasar (`max 45/100`) kesin kırmızı uyarı ve sert puan tavanı.
-
----
-
-## v1.3.0 (30 Aralık 2026)
-### Hasar, Boya & Değişen Güvenliği ve Kesin Puan Tavanı
-- **🚨 Doğrudan Ağır Hasar Uyarısı:** Ağır hasar / pert kayıtlı araçlarda panelin en üstünde doğrudan **"🚨 DİKKAT: BU ARAÇ AĞIR HASARLI!"** kırmızı uyarı bandı ve küçültülmüş rozette acil etiket gösterilir; Hasar/Boya puanı en fazla **3/20**, genel puan en fazla **45/100** ile sınırlandırılır.
-- **⚠️ Boya & Değişen Uyarısı ve Puan Kırma:** Görsel hasar şeması ve ilan açıklamasından (rakam yazmadan parça adı geçse bile) değişen/boyalı/lokal boyalı parçalar tespit edilip üst uyarı bandında gösterilir; yapay zeka fazla cömert puan verse bile her değişen (`-4`), boya (`-2`) ve lokal boya (`-1`) için kesin tavan uygulanır.
-- **Yapısal Hasar (Şase/Podye/Airbag/Tavan):** Taşıyıcı ve güvenlik parçası işlemlerinde kırmızı uyarı ve max **52/100** genel puan tavanı uygulanır.
+- **🚨 4 Kademeli Parça Önem Seviyelendirmesi & Ağır Hasar Tavanı:** Ağır hasar / pert kayıtlı araçlarda anlık kırmızı uyarı ve `max 45/100` tavanı; boya/değişenlerde Türkiye piyasasına göre kademeli ceza (Çamurluk/Tampon < Kapı/Bagaj < Kaput < Tavan/Şase/Airbag).
+- **📉 Fiyat Geçmişi & İndirim Takibi:** Daha önce incelediğiniz ilanların fiyatlarını yerel olarak hatırlar; indirim veya zam geldiğinde Özet sekmesinde fiyat tarihçesiyle gösterir.
+- **🏦 Taşıt Kredisi & Anahtar Teslim Gerçek Maliyet Hesaplayıcı:** Canlı noktalı peşinat girişi (`550.000`), vade, faiz ve KKDF+BSMV vergileriyle anlık aylık taksit hesabı + noter, ekspertiz, ilk 6 aylık MTV, trafik sigortası ve opsiyonel kasko dahil **Anahtar Teslim Toplam Maliyet**.
+- **⛽ Yakıt Tipine Göre Dinamik Maliyet Satırı:** İlandaki yakıt türüne göre **Aylık Tahmini Benzin / Dizel / Şarj (Elektrik) / LPG / Hibrit** satırını otomatik uyarlar.
+- **📲 WhatsApp / Usta Özeti Paylaş & 🖨️ PDF Çıktı:** Tek tıkla WhatsApp'a uygun özet kopyalama, doğrudan WhatsApp'ta açma ve temiz yazdırılabilir PDF rapor çıktısı.
+- **🔄 Otomatik GitHub Güncelleme Kontrolü & Gemini 503 Yedekleme:** 6 saatte bir GitHub Releases kontrolü (tarayıcı `NEW` rozeti + tek tıkla `.zip` indirme) ve Gemini yoğunluk (`HTTP 500–504`) hatalarında otomatik yedek modele geçiş.
 
 ---
 

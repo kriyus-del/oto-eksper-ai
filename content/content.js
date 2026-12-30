@@ -217,7 +217,31 @@
 
     drawer.classList.toggle('side-left', state.panelSide === 'left');
     drawer.classList.toggle('open', state.open);
+
+    // Sekme / Ayarlar arası yönlü geçiş animasyonu + kaydırma konumu koruma
+    const TAB_ORDER = ['overview', 'cost', 'proscons', 'alts', 'tools'];
+    const currentViewKey = state.showSettings ? 'settings' : (state.activeTab || 'overview');
+    const prevBody = drawer.querySelector('.oe-body');
+    const prevScrollTop = prevBody ? prevBody.scrollTop : 0;
+    let viewAnimClass = '';
+    if (state._lastViewKey && state._lastViewKey !== currentViewKey) {
+      if (currentViewKey === 'settings' || state._lastViewKey === 'settings') {
+        viewAnimClass = 'oe-anim-up';
+      } else {
+        const oldIdx = TAB_ORDER.indexOf(state._lastViewKey);
+        const newIdx = TAB_ORDER.indexOf(currentViewKey);
+        viewAnimClass = newIdx >= oldIdx ? 'oe-anim-right' : 'oe-anim-left';
+      }
+    }
+    const viewChanged = Boolean(state._lastViewKey && state._lastViewKey !== currentViewKey);
+    state._lastViewKey = currentViewKey;
+    state.viewAnimClass = viewAnimClass;
+
     drawer.innerHTML = window.OtoEksperTemplate.renderDrawerInner(state);
+    const nextBody = drawer.querySelector('.oe-body');
+    if (nextBody) {
+      nextBody.scrollTop = viewChanged ? 0 : prevScrollTop;
+    }
     applyPageDockOffset();
 
     // Olay dinleyicilerini bağla
@@ -457,8 +481,51 @@
     }
     const loanDown = root.getElementById('oe-loan-down');
     if (loanDown) {
+      const parseDigits = (str) => {
+        const clean = String(str || '').replace(/\D/g, '');
+        return clean ? parseInt(clean, 10) : 0;
+      };
+      const updateLoanPreviewLive = () => {
+        const loan = window.OtoEksperFinance.calculateAutoLoan({
+          priceTL: state.listing?.priceTL || 0,
+          downPaymentTL: state.financeState.downPaymentTL,
+          months: state.financeState.months || 24,
+          monthlyRatePct: state.financeState.monthlyRatePct !== undefined ? state.financeState.monthlyRatePct : 3.49,
+          includeTaxes: state.financeState.includeTaxes !== false
+        });
+        const fmt = window.OtoEksperTemplate.fmtTL;
+        const pEl = root.getElementById('oe-loan-principal-val');
+        const mEl = root.getElementById('oe-loan-monthly-val');
+        const tEl = root.getElementById('oe-loan-total-val');
+        if (pEl) pEl.textContent = fmt(loan.principalTL);
+        if (mEl) mEl.textContent = fmt(loan.monthlyPaymentTL);
+        if (tEl) tEl.textContent = fmt(loan.totalRepaymentTL);
+      };
+      loanDown.oninput = () => {
+        const raw = loanDown.value;
+        const selStart = loanDown.selectionStart ?? raw.length;
+        const digitsBeforeCursor = raw.slice(0, selStart).replace(/\D/g, '').length;
+        const num = parseDigits(raw);
+        const maxPrice = Number(state.listing?.priceTL) || 999999999;
+        const clamped = Math.max(0, Math.min(maxPrice, num));
+        const formatted = clamped > 0 ? clamped.toLocaleString('tr-TR') : (raw.trim() === '0' ? '0' : '');
+        loanDown.value = formatted;
+
+        // İmleci kullanıcının yazdığı basamakta tut
+        let newPos = 0;
+        let seen = 0;
+        while (newPos < formatted.length && seen < digitsBeforeCursor) {
+          if (/\d/.test(formatted[newPos])) seen++;
+          newPos++;
+        }
+        try { loanDown.setSelectionRange(newPos, newPos); } catch (_) {}
+
+        state.financeState.downPaymentTL = clamped;
+        updateLoanPreviewLive();
+      };
       loanDown.onchange = () => {
-        state.financeState.downPaymentTL = Math.max(0, parseInt(loanDown.value, 10) || 0);
+        const num = parseDigits(loanDown.value);
+        state.financeState.downPaymentTL = Math.max(0, num);
         renderUI();
       };
     }

@@ -18,13 +18,13 @@ const PROVIDER_CONFIG = {
         <strong>Google AI Studio'dan Gemini Anahtarı Nasıl Alınır?</strong><br/>
         1. Aşağıdaki linke tıklayıp Google hesabınızla giriş yapın.<br/>
         2. <em>"Create API key"</em> butonuna tıklayıp <code>AIzaSy...</code> ile başlayan anahtarı kopyalayın.<br/>
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">↗ Google AI Studio API Anahtarı Sayfasını Aç</a>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio API Anahtarı Al ↗</a>
       `,
       en: `
         <strong>How to get a Google Gemini API Key:</strong><br/>
         1. Click the link below and sign in with your Google account.<br/>
         2. Click <em>"Create API key"</em> and copy the key starting with <code>AIzaSy...</code>.<br/>
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">↗ Open Google AI Studio API Keys</a>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Open Google AI Studio API Keys ↗</a>
       `
     }
   },
@@ -38,15 +38,15 @@ const PROVIDER_CONFIG = {
     guideHtml: {
       tr: `
         <strong>Kartsız ve Ücretsiz Groq Anahtarı Nasıl Alınır?</strong><br/>
-        1. Aşağıdaki linke tıklayıp Google/GitHub hesabınızla 10 saniyede giriş yapın (kredi kartı gerekmez).<br/>
+        1. Aşağıdaki linke tıklayıp Google veya GitHub hesabınızla 10 saniyede giriş yapın (kredi kartı gerekmez).<br/>
         2. <em>"Create API Key"</em> butonuna basıp <code>gsk_...</code> ile başlayan anahtarı kopyalayın.<br/>
-        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">↗ Groq Console API Anahtarı Sayfasını Aç</a>
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console Ücretsiz Anahtar Al ↗</a>
       `,
       en: `
         <strong>How to get a Free Groq API Key (No Credit Card):</strong><br/>
         1. Click the link below and sign in with Google or GitHub in seconds.<br/>
         2. Click <em>"Create API Key"</em> and copy the key starting with <code>gsk_...</code>.<br/>
-        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">↗ Open Groq Console API Keys</a>
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Open Groq Console API Keys ↗</a>
       `
     }
   },
@@ -62,13 +62,13 @@ const PROVIDER_CONFIG = {
         <strong>OpenAI API Anahtarı Nasıl Alınır?</strong><br/>
         1. OpenAI Platform hesabınıza giriş yapıp yeni bir secret key oluşturun.<br/>
         2. <code>sk-...</code> ile başlayan anahtarı aşağıya yapıştırın.<br/>
-        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">↗ OpenAI API Anahtarları Sayfasını Aç</a>
+        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API Anahtarlarını Aç ↗</a>
       `,
       en: `
         <strong>How to get an OpenAI API Key:</strong><br/>
         1. Sign in to OpenAI Platform and create a new secret key.<br/>
         2. Paste the key starting with <code>sk-...</code> below.<br/>
-        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">↗ Open OpenAI API Keys</a>
+        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Open OpenAI API Keys ↗</a>
       `
     }
   }
@@ -80,6 +80,7 @@ const state = {
   theme: 'dark',
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
+  panelSide: 'right',
   existingSettings: {}
 };
 
@@ -151,6 +152,13 @@ function applyTheme(theme) {
   });
 }
 
+function applySide(side) {
+  state.panelSide = side === 'left' ? 'left' : 'right';
+  document.querySelectorAll('.side-card').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.side === state.panelSide);
+  });
+}
+
 function selectProvider(provider) {
   state.provider = PROVIDER_CONFIG[provider] ? provider : 'gemini';
   const cfg = PROVIDER_CONFIG[state.provider];
@@ -189,17 +197,39 @@ function selectProvider(provider) {
   if (!keyInput.value && savedKey) keyInput.value = savedKey;
 }
 
+function renderDoneSummary() {
+  const t = window.OtoEksperI18n.getStrings(state.lang);
+  const cfg = PROVIDER_CONFIG[state.provider];
+  const chips = [
+    state.lang === 'en' ? 'English' : 'Türkçe',
+    state.theme === 'light' ? t.onbLightTitle : t.onbDarkTitle,
+    cfg?.name || state.provider,
+    state.panelSide === 'left' ? t.optLeft : t.optRight
+  ];
+  const wrap = document.getElementById('done-summary');
+  if (wrap) {
+    wrap.innerHTML = chips.map(c => `<span class="done-chip">${c}</span>`).join('');
+  }
+}
+
 function goToStep(stepId) {
   state.step = stepId;
   document.querySelectorAll('.step-panel').forEach(p => {
     p.classList.toggle('active', p.id === `step-${stepId}`);
   });
+  const activeNum = stepId === 'done' ? 4 : Number(stepId);
   document.querySelectorAll('.step-pill').forEach(pill => {
     const n = Number(pill.dataset.step);
-    const activeNum = stepId === 'done' ? 4 : Number(stepId);
     pill.classList.toggle('active', n === activeNum);
     pill.classList.toggle('done', n < activeNum);
+    const numEl = pill.querySelector('.step-num');
+    if (numEl) numEl.textContent = n < activeNum ? '✓' : String(n);
   });
+  document.querySelectorAll('.step-line').forEach(line => {
+    const idx = Number(line.dataset.line);
+    line.classList.toggle('done', activeNum > idx);
+  });
+  if (stepId === 'done') renderDoneSummary();
 }
 
 async function saveAndFinish(allowEmptyKey = false) {
@@ -214,13 +244,12 @@ async function saveAndFinish(allowEmptyKey = false) {
   statusEl.textContent = '';
 
   const model = document.getElementById('onb-model').value;
-  const panelSide = document.getElementById('onb-side').value || 'right';
 
   const partial = {
     language: state.lang,
     theme: state.theme,
     aiProvider: state.provider,
-    panelSide,
+    panelSide: state.panelSide,
     autoOpenPanel: true,
     onboardingCompleted: true
   };
@@ -240,7 +269,7 @@ async function saveAndFinish(allowEmptyKey = false) {
   if (resp.ok) {
     goToStep('done');
   } else {
-    statusEl.textContent = state.lang === 'en' ? '⚠️ Failed to save settings.' : '⚠️ Ayarlar kaydedilemedi.';
+    statusEl.textContent = state.lang === 'en' ? 'Failed to save settings.' : 'Ayarlar kaydedilemedi.';
   }
 }
 
@@ -252,10 +281,22 @@ document.querySelectorAll('.theme-card').forEach(btn => {
   btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
 });
 
+document.querySelectorAll('.side-card').forEach(btn => {
+  btn.addEventListener('click', () => applySide(btn.dataset.side));
+});
+
 document.querySelectorAll('.provider-card').forEach(btn => {
   btn.addEventListener('click', () => {
     document.getElementById('onb-apikey').value = '';
     selectProvider(btn.dataset.provider);
+  });
+});
+
+document.querySelectorAll('.step-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    const target = Number(pill.dataset.step);
+    const current = state.step === 'done' ? 4 : Number(state.step);
+    if (target < current) goToStep(target);
   });
 });
 
@@ -281,12 +322,13 @@ document.getElementById('finish-btn').addEventListener('click', () => saveAndFin
   if (resp.ok && resp.settings) {
     state.existingSettings = resp.settings;
     applyTheme(resp.settings.theme || 'dark');
+    applySide(resp.settings.panelSide || 'right');
     state.provider = resp.settings.aiProvider || 'gemini';
     const initialLang = window.OtoEksperI18n.resolveLang(resp.settings.language);
     applyLanguage(initialLang);
-    document.getElementById('onb-side').value = resp.settings.panelSide || 'right';
   } else {
     applyTheme('dark');
+    applySide('right');
     applyLanguage(window.OtoEksperI18n.detectBrowserLang());
   }
 })();

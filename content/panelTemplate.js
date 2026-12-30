@@ -1,5 +1,5 @@
 /**
- * OtoEksper AI — Shadow DOM Stilleri & Sadeleştirilmiş Modern Panel Şablonları (v1.6.0)
+ * OtoEksper AI — Shadow DOM Stilleri & Sadeleştirilmiş Modern Panel Şablonları (v2.0.0)
  */
 (function (global) {
   'use strict';
@@ -12,7 +12,7 @@
     const siteTag = listing?.site || 'bilinmiyor';
     const provider = report?.providerLabel || '-';
     const body = encodeURIComponent(
-      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.6.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v2.0.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
     );
     return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
   }
@@ -50,6 +50,52 @@
       return '';
     }
   }
+
+  function getMonthlyFuelLabel(listing, report, t) {
+    if (report?.mtv?.isElectric) return t.monthlyFuelElectric;
+    const fuelRaw = String(listing?.fuelType || '').toLowerCase();
+    const combined = `${fuelRaw} ${listing?.model || ''} ${listing?.series || ''} ${listing?.title || ''}`.toLowerCase();
+    if (/elektrik|electric|\bbev\b|\bev\b/.test(fuelRaw)) return t.monthlyFuelElectric;
+    if (/hibrit|hybrid|phev|e-hybrid/.test(fuelRaw)) return t.monthlyFuelHybrid;
+    if (/lpg/.test(fuelRaw)) return t.monthlyFuelLpg;
+    if (/dizel|diesel/.test(fuelRaw)) return t.monthlyFuelDiesel;
+    if (/benzin|petrol|gasoline/.test(fuelRaw)) return t.monthlyFuelPetrol;
+    // İlan yakıt alanı boşsa model/başlıktan yakala
+    if (/elektrik|electric|e-tron|togg\s*t10x|tesla/.test(combined)) return t.monthlyFuelElectric;
+    if (/hibrit|hybrid|e-tech|e-power/.test(combined)) return t.monthlyFuelHybrid;
+    if (/lpg/.test(combined)) return t.monthlyFuelLpg;
+    if (/\b\d{3}d\b|tdi|dci|hdi|bluehdi|cdti|crdi|multijet|jtd|ecoblue|dizel|diesel/.test(combined)) return t.monthlyFuelDiesel;
+    if (/tsi|tfsi|tce|ecoboost|puretech|vtec|vvt|mpi|gdi|tgdi|benzin/.test(combined)) return t.monthlyFuelPetrol;
+    return t.monthlyFuel;
+  }
+
+  const LOGO_SVG = `
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="oeLogoBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0f2334"/>
+          <stop offset="100%" stop-color="#07101c"/>
+        </linearGradient>
+        <linearGradient id="oeLogoAcc" x1="8" y1="14" x2="56" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#34d399"/>
+          <stop offset="55%" stop-color="#10b981"/>
+          <stop offset="100%" stop-color="#06b6d4"/>
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill="url(#oeLogoBg)"/>
+      <rect x="1.5" y="1.5" width="61" height="61" rx="13.5" stroke="url(#oeLogoAcc)" stroke-opacity="0.45" stroke-width="1.6"/>
+      <path d="M12 39.5 C12 35.8 14.5 33.4 18.2 32.6 L24.5 24.4 C26.1 22.3 28.6 21.2 31.3 21.2 L40.8 21.2 C43.4 21.2 45.8 22.4 47.3 24.5 L51.4 31.4 C53.2 32.4 54 34.2 54 36.4 L54 40.2 C54 41.8 52.8 43 51.2 43 L48.2 43 C47.7 40.2 45.3 38.2 42.4 38.2 C39.5 38.2 37.1 40.2 36.6 43 L27.4 43 C26.9 40.2 24.5 38.2 21.6 38.2 C18.7 38.2 16.3 40.2 15.8 43 L14.6 43 C13.1 43 12 41.4 12 39.5 Z" fill="url(#oeLogoAcc)"/>
+      <path d="M26.6 25.2 L22.2 31.2 L45.2 31.2 L42.4 25.8 C41.6 24.5 40.3 23.8 38.8 23.8 L29.8 23.8 C28.5 23.8 27.3 24.3 26.6 25.2 Z" fill="#0b1523"/>
+      <circle cx="21.6" cy="43.5" r="4.2" fill="#0b1523" stroke="url(#oeLogoAcc)" stroke-width="2.4"/>
+      <circle cx="42.4" cy="43.5" r="4.2" fill="#0b1523" stroke="url(#oeLogoAcc)" stroke-width="2.4"/>
+      <path d="M49.5 10.5 L51.2 15.3 L56 17 L51.2 18.7 L49.5 23.5 L47.8 18.7 L43 17 L47.8 15.3 Z" fill="#34d399"/>
+    </svg>
+  `;
+
+  const ICON_REFRESH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+  const ICON_FLIP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><line x1="3" y1="5" x2="21" y2="5"/><polyline points="7 23 3 19 7 15"/><line x1="21" y1="19" x2="3" y2="19"/></svg>';
+  const ICON_GEAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const ICON_CLOSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
   const PANEL_CSS = `
     :host {
@@ -192,13 +238,14 @@
 
     /* Tek Satırlı Temiz Üst Başlık */
     .oe-header {
-      padding: 13px 16px 11px;
+      padding: 12px 14px 11px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-shrink: 0;
     }
     .oe-brand {
       display: flex;
@@ -208,30 +255,34 @@
       flex: 1;
     }
     .oe-logo-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #10b981, #0ea5e9);
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 12px;
-      letter-spacing: -0.5px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+    }
+    .oe-logo-mark svg {
+      width: 36px;
+      height: 36px;
+      display: block;
     }
     .oe-title-stack { min-width: 0; flex: 1; }
     .oe-title-row {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      min-width: 0;
     }
     .oe-brand-name {
       font-size: 13.5px;
       font-weight: 800;
       color: var(--text);
       letter-spacing: -0.2px;
+      white-space: nowrap;
     }
     .oe-model-chip {
       font-size: 10px;
@@ -244,7 +295,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 165px;
+      max-width: 132px;
     }
     .oe-car-subtitle {
       font-size: 11.5px;
@@ -257,32 +308,36 @@
     .oe-header-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .oe-icon-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      transition: background 0.14s, color 0.14s, border-color 0.14s;
+      font-size: 15px;
+      padding: 0;
+      transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
     }
     .oe-icon-btn:hover {
-      background: var(--surface-2);
+      background: var(--surface-hover);
       color: var(--text);
-      border-color: var(--border);
+      border-color: var(--border-strong);
+    }
+    .oe-icon-btn:active {
+      transform: scale(0.95);
     }
     .oe-icon-btn.active {
-      background: rgba(16, 185, 129, 0.14);
+      background: rgba(16, 185, 129, 0.16);
       color: var(--accent);
-      border-color: rgba(16, 185, 129, 0.35);
+      border-color: rgba(16, 185, 129, 0.45);
     }
     .oe-icon-btn:disabled { opacity: 0.45; cursor: wait; }
 
@@ -293,28 +348,62 @@
       border-bottom: 1px solid var(--border);
       padding: 0 12px;
       gap: 2px;
+      flex-shrink: 0;
     }
     .oe-tab {
       flex: 1;
+      position: relative;
       background: transparent;
       border: none;
-      border-bottom: 2px solid transparent;
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
-      padding: 10px 4px 9px;
+      padding: 10px 4px 10px;
       cursor: pointer;
-      transition: color 0.14s, border-color 0.14s;
+      transition: color 0.16s ease;
       text-align: center;
       white-space: nowrap;
+    }
+    .oe-tab::after {
+      content: '';
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .oe-tab.oe-tab-wide { flex: 1.25; }
     .oe-tab.oe-tab-med { flex: 1.2; }
     .oe-tab:hover { color: var(--text); }
-    .oe-tab.active {
-      color: var(--text);
-      border-bottom-color: var(--accent);
+    .oe-tab.active { color: var(--text); }
+    .oe-tab.active::after { transform: scaleX(1); }
+
+    @keyframes oeSlideFromRight {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
     }
+    @keyframes oeSlideFromLeft {
+      from { opacity: 0; transform: translateX(-14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes oeSlideUpFade {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .oe-view-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      will-change: transform, opacity;
+    }
+    .oe-view-wrap > * { flex-shrink: 0; }
+    .oe-anim-right { animation: oeSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .oe-anim-left { animation: oeSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .oe-anim-up { animation: oeSlideUpFade 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 
     /* Güncelleme Şeridi */
     .oe-upd-bar {
@@ -327,16 +416,21 @@
       gap: 10px;
       font-size: 11.5px;
       color: var(--text);
+      flex-shrink: 0;
     }
 
     /* İçerik Alanı */
     .oe-body {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    .oe-body > * {
+      flex-shrink: 0;
     }
     .oe-body::-webkit-scrollbar { width: 5px; }
     .oe-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
@@ -748,12 +842,13 @@
 
     /* Alt Çubuk */
     .oe-footer {
-      padding: 11px 16px;
+      padding: 11px 16px 12px;
       border-top: 1px solid var(--border);
       background: var(--surface);
       display: flex;
       flex-direction: column;
       gap: 8px;
+      flex-shrink: 0;
     }
     .oe-footer-actions { display: flex; gap: 6px; }
     .oe-footer-meta {
@@ -1119,7 +1214,7 @@
         <div class="oe-loan-grid">
           <div class="oe-field">
             <label for="oe-loan-down">${t.loanDown}</label>
-            <input type="number" class="oe-input" id="oe-loan-down" min="0" step="25000" value="${esc(loan.downPaymentTL)}" />
+            <input type="text" inputmode="numeric" autocomplete="off" class="oe-input" id="oe-loan-down" style="font-variant-numeric:tabular-nums;" value="${esc(fmtNum(loan.downPaymentTL))}" />
           </div>
           <div class="oe-field">
             <label for="oe-loan-term">${t.loanTerm}</label>
@@ -1138,15 +1233,15 @@
         </label>
         <div class="oe-kv">
           <span class="oe-kv-k">${t.loanPrincipal}</span>
-          <span class="oe-kv-v">${fmtTL(loan.principalTL)}</span>
+          <span class="oe-kv-v" id="oe-loan-principal-val">${fmtTL(loan.principalTL)}</span>
         </div>
         <div class="oe-kv">
           <span class="oe-kv-k">${t.loanMonthly}</span>
-          <span class="oe-kv-v" style="color:#38bdf8; font-size:16px;">${fmtTL(loan.monthlyPaymentTL)}</span>
+          <span class="oe-kv-v" id="oe-loan-monthly-val" style="color:#38bdf8; font-size:16px;">${fmtTL(loan.monthlyPaymentTL)}</span>
         </div>
         <div class="oe-kv">
           <span class="oe-kv-k">${t.loanTotalPay}</span>
-          <span class="oe-kv-v">${fmtTL(loan.totalRepaymentTL)}</span>
+          <span class="oe-kv-v" id="oe-loan-total-val">${fmtTL(loan.totalRepaymentTL)}</span>
         </div>
         <div class="oe-alert info" style="margin-top:10px; font-size:11px;">${esc(bddkNote)}</div>
       </div>
@@ -1191,7 +1286,7 @@
           <span class="oe-kv-v">${esc(cost.avgConsumption)} ${esc(cost.consumptionUnit)}</span>
         </div>
         <div class="oe-kv">
-          <span class="oe-kv-k">${t.monthlyFuel}</span>
+          <span class="oe-kv-k">${esc(getMonthlyFuelLabel(listing, report, t))}</span>
           <span class="oe-kv-v">${fmtTL(cost.monthlyFuelTL)}</span>
         </div>
         <div class="oe-kv">
@@ -1489,10 +1584,10 @@
       <div class="oe-card">
         <h4 class="oe-card-title">
           <span>${t.updSectionTitle}</span>
-          <span>v1.6.0</span>
+          <span>v2.0.0</span>
         </h4>
         <div id="oe-upd-status-text" style="font-size:12px; margin-bottom:10px; color:var(--text-2);">
-          ${settingsData?._updateStatusHtml || esc(t.updUpToDate('1.6.0'))}
+          ${settingsData?._updateStatusHtml || esc(t.updUpToDate('2.0.0'))}
         </div>
         <button class="oe-btn-secondary" id="oe-check-update-btn" style="width:100%; justify-content:center;">
           ${t.updCheckBtn}
@@ -1633,7 +1728,7 @@
     return `
       <div class="oe-header">
         <div class="oe-brand">
-          <div class="oe-logo-mark">OE</div>
+          <div class="oe-logo-mark">${LOGO_SVG}</div>
           <div class="oe-title-stack">
             <div class="oe-title-row">
               <span class="oe-brand-name">OtoEksper AI</span>
@@ -1643,10 +1738,10 @@
           </div>
         </div>
         <div class="oe-header-actions">
-          <button class="oe-icon-btn" id="oe-run-ai-btn" title="${t.btnReanalyze}" ${loadingAi ? 'disabled' : ''}>${loadingAi ? '<span class="oe-spinner"></span>' : '↻'}</button>
-          <button class="oe-icon-btn" id="oe-flip-side-btn" title="${panelSide === 'left' ? t.tipFlipRight : t.tipFlipLeft}">⇄</button>
-          <button class="oe-icon-btn ${showSettings ? 'active' : ''}" id="oe-settings-btn" title="${t.tipSettings}">⚙</button>
-          <button class="oe-icon-btn" id="oe-close-btn" title="${t.tipClose}">✕</button>
+          <button class="oe-icon-btn" id="oe-run-ai-btn" title="${t.btnReanalyze}" ${loadingAi ? 'disabled' : ''}>${loadingAi ? '<span class="oe-spinner"></span>' : ICON_REFRESH}</button>
+          <button class="oe-icon-btn" id="oe-flip-side-btn" title="${panelSide === 'left' ? t.tipFlipRight : t.tipFlipLeft}">${ICON_FLIP}</button>
+          <button class="oe-icon-btn ${showSettings ? 'active' : ''}" id="oe-settings-btn" title="${t.tipSettings}">${ICON_GEAR}</button>
+          <button class="oe-icon-btn" id="oe-close-btn" title="${t.tipClose}">${ICON_CLOSE}</button>
         </div>
       </div>
 
@@ -1661,7 +1756,7 @@
         <button class="oe-tab ${!showSettings && activeTab === 'tools' ? 'active' : ''}" data-tab="tools">${t.tabOffer}</button>
       </div>` : ''}
 
-      <div class="oe-body">${bodyHtml}</div>
+      <div class="oe-body"><div class="oe-view-wrap ${esc(state.viewAnimClass || '')}">${bodyHtml}</div></div>
 
       <div class="oe-footer">
         ${report ? `
@@ -1673,7 +1768,7 @@
           <button class="oe-btn-secondary" id="oe-footer-pdf-btn" title="${t.btnSharePdf}">${t.btnFooterPdf}</button>
         </div>` : ''}
         <div class="oe-footer-meta">
-          <span>OtoEksper AI v1.6.0 · 2026 MTV</span>
+          <span>OtoEksper AI v2.0.0 · 2026 MTV</span>
           <div class="oe-footer-links">
             <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer">${t.footerGithub}</a>
             <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer">${t.footerBug}</a>
@@ -1727,7 +1822,7 @@
       <h3>${isEn ? 'Negotiation & Questions' : 'Pazarlık & Satıcıya Sorular'}</h3>
       <p><strong>${isEn ? 'Target Offer:' : 'Önerilen Hedef Teklif:'}</strong> ${fmtTL(report.negotiation?.targetPriceTL)} — ${esc(report.negotiation?.strategy || '')}</p>
       <ul>${(report.questionsForSeller || []).map(q => `<li>${esc(q)}</li>`).join('')}</ul>
-      <div class="foot">OtoEksper AI v1.6.0 · ${esc(listing.url || '')} · ${isEn ? 'For informational purposes only.' : 'Yalnızca bilgilendirme amaçlıdır; alım öncesi kurumsal ekspertiz yaptırınız.'}</div>
+      <div class="foot">OtoEksper AI v2.0.0 · ${esc(listing.url || '')} · ${isEn ? 'For informational purposes only.' : 'Yalnızca bilgilendirme amaçlıdır; alım öncesi kurumsal ekspertiz yaptırınız.'}</div>
       <script>window.onload = () => setTimeout(() => window.print(), 250);</script>
     </body></html>`;
   }

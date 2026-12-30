@@ -41,9 +41,9 @@ function resolveLanguage(pref) {
 
 function getCurrentExtensionVersion() {
   try {
-    return chrome.runtime.getManifest()?.version || '1.4.0';
+    return chrome.runtime.getManifest()?.version || '2.0.0';
   } catch (_) {
-    return '1.4.0';
+    return '2.0.0';
   }
 }
 

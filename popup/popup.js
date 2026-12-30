@@ -33,7 +33,7 @@ function applyPopupLanguage(langPref) {
   setTxt('lbl-set-autoopen', t.chkAutoOpen);
   setTxt('lbl-set-autoupdate', t.updAutoCheck);
   setTxt('btn-save-settings', t.popSaveBtn);
-  setTxt('btn-check-updates', `${t.updCheckBtn} (v1.6.0)`);
+  setTxt('btn-check-updates', `${t.updCheckBtn} (v2.0.0)`);
   setTxt('btn-open-onboarding', t.popOpenOnbBtn);
   setTxt('pop-update-dl', t.updDownloadZip);
   setTxt('pop-bug-link', t.footerBug);
@@ -91,9 +91,9 @@ async function loadComparisons() {
       <div class="compare-info">
         <div class="compare-title" title="${esc(item.title)}">${esc(item.carName || item.title)}</div>
         <div class="compare-meta">
-          <span>💰 ${fmtTL(item.priceTL)}</span>
-          <span>🛣️ ${item.km ? Math.round(item.km).toLocaleString('tr-TR') + ' km' : '—'}</span>
-          <span>🏛️ ${t.sixMonthMtvShort}: ${fmtTL(item.sixMonthMtvTL)}</span>
+          <span>${fmtTL(item.priceTL)}</span>
+          <span>· ${item.km ? Math.round(item.km).toLocaleString('tr-TR') + ' km' : '—'}</span>
+          <span>· ${t.sixMonthMtvShort}: ${fmtTL(item.sixMonthMtvTL)}</span>
         </div>
       </div>
       <div class="compare-actions">
