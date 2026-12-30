@@ -25,6 +25,7 @@
     listing: null,
     mtv: null,
     emsalStats: null,
+    damageAlert: null,
     report: null,
     loadingAi: false,
     aiError: '',
@@ -181,19 +182,22 @@
     const mtv6 = window.OtoEksperTemplate.fmtTL(state.report?.mtv?.sixMonthTL || state.mtv?.sixMonthTL);
     const t = window.OtoEksperI18n.getStrings(state.lang);
 
+    const activeDmg = state.report?.damageAlert || state.damageAlert;
+    const isHeavy = Boolean(activeDmg?.isHeavyDamage);
+
     fab.classList.toggle('side-left', state.panelSide === 'left');
     fab.innerHTML = state.report
       ? `
-        <span class="oe-fab-score" style="background:${color};">${score}</span>
+        <span class="oe-fab-score" style="background:${isHeavy ? '#dc2626' : color}; color:${isHeavy ? '#ffffff' : '#020617'};">${score}</span>
         <span class="oe-fab-text">
-          <span class="oe-fab-title">OtoEksper AI • ${state.report.verdict?.emoji || '🚗'} ${score}/100</span>
+          <span class="oe-fab-title">${isHeavy ? t.fabHeavyTag : `OtoEksper AI • ${state.report.verdict?.emoji || '🚗'} ${score}/100`}</span>
           <span class="oe-fab-sub">${t.sixMonthMtvShort}: ${mtv6} • ${t.openPanel}</span>
         </span>
       `
       : `
-        <span class="oe-fab-score" style="background:#34d399;">AI</span>
+        <span class="oe-fab-score" style="background:${isHeavy ? '#dc2626' : '#34d399'}; color:${isHeavy ? '#ffffff' : '#020617'};">${isHeavy ? '!' : 'AI'}</span>
         <span class="oe-fab-text">
-          <span class="oe-fab-title">OtoEksper AI</span>
+          <span class="oe-fab-title">${isHeavy ? t.fabHeavyTag : 'OtoEksper AI'}</span>
           <span class="oe-fab-sub">${state.loadingAi ? t.aiAnalyzingShort : `${t.sixMonthMtvShort}: ${mtv6} • ${t.openPanel}`}</span>
         </span>
       `;
@@ -468,6 +472,7 @@
       state.report = null;
       state.mtv = null;
       state.emsalStats = null;
+      state.damageAlert = null;
       removeHost();
       lastAnalyzedUrl = '';
       await runSearchHarvestIfApplicable();
@@ -493,6 +498,7 @@
     if (resp.ok) {
       state.mtv = resp.mtv || null;
       state.emsalStats = resp.emsalStats || null;
+      state.damageAlert = resp.damageAlert || null;
       state.hasApiKey = Boolean(resp.settings?.hasApiKey);
       state.panelSide = resp.settings?.panelSide || 'right';
       state.theme = resp.settings?.theme || 'dark';

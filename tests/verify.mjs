@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { calculateMtv2026 } from '../lib/mtv.js';
-import { analyzeListingLocally, extractTramerAmount } from '../lib/analyzer.js';
-import { parseJsonFromModelText } from '../lib/aiService.js';
+import { analyzeListingLocally, extractTramerAmount, parseBodyCondition } from '../lib/analyzer.js';
+import { parseJsonFromModelText, mergeAiWithLocal } from '../lib/aiService.js';
 import { findMatchingEmsals, buildLocalAlternatives } from '../lib/emsal.js';
 
 const require = createRequire(import.meta.url);
@@ -177,5 +177,63 @@ for (const k of trKeys) {
 assert.equal(i18n.resolveLang('en'), 'en');
 assert.equal(i18n.resolveLang('tr'), 'tr');
 console.log(`✅ 8. Çoklu dil sözlüğü doğrulandı (${trKeys.length} TR / ${enKeys.length} EN anahtar tam eşleşiyor).`);
+
+// 9. Ağır Hasar & Boya/Değişen Kesin Puan Tavanı (AI fazla puan verse bile kırılmalı!)
+const overlyGenerousAi = {
+  overallScore: 91,
+  summary: 'Güzel temiz duruyor.',
+  categories: [
+    { key: 'price', name: 'Fiyat', score: 23, max: 25, reason: 'Ucuz' },
+    { key: 'km', name: 'KM', score: 18, max: 20, reason: 'İyi' },
+    { key: 'condition', name: 'Hasar', score: 19, max: 20, reason: 'İyi' },
+    { key: 'reliability', name: 'Kronik', score: 13, max: 15, reason: 'İyi' },
+    { key: 'cost', name: 'Maliyet', score: 9, max: 10, reason: 'İyi' },
+    { key: 'liquidity', name: 'Piyasa', score: 9, max: 10, reason: 'Hızlı' }
+  ],
+  pros: ['Fiyatı uygun'],
+  cons: ['Yaşı biraz var']
+};
+
+// 9a. Ağır hasarlı araç testi
+const heavyCar = {
+  site: 'sahibinden',
+  title: '2021 GOLF 1.0 TSI',
+  brand: 'Volkswagen',
+  series: 'Golf',
+  year: 2021,
+  km: 65000,
+  priceTL: 1150000,
+  heavyDamage: 'Evet',
+  description: 'Araç ağır hasar kayıtlıdır.'
+};
+const heavyBase = analyzeListingLocally(heavyCar);
+const heavyMerged = mergeAiWithLocal(overlyGenerousAi, heavyBase, heavyCar, [], 'Gemini', 'tr');
+assert.equal(heavyMerged.damageAlert.isHeavyDamage, true);
+assert.ok(heavyMerged.overallScore <= 45, `Ağır hasarlı araç max 45 almalı, aldı: ${heavyMerged.overallScore}`);
+assert.ok(heavyMerged.categories.find(c => c.key === 'condition').score <= 3, 'Ağır hasarlı Hasar puanı max 3/20 olmalı');
+assert.equal(heavyMerged.verdict.code, 'HEAVY_DAMAGE', 'Ağır hasarlı karar etiketi HEAVY_DAMAGE olmalı');
+assert.ok(/AĞIR HASAR/i.test(heavyMerged.summary), 'Özette ağır hasar uyarısı olmalı');
+
+// 9b. Rakam yazmadan "kaput değişen, sol çamurluk boyalı, sağ kapı boyalı" testi
+const bodyWorkCar = {
+  site: 'sahibinden',
+  title: '2020 COROLLA',
+  brand: 'Toyota',
+  series: 'Corolla',
+  year: 2020,
+  km: 80000,
+  priceTL: 1100000,
+  heavyDamage: 'Hayır',
+  description: 'Motor kaputu değişen, sol ön çamurluk boyalı ve sağ arka kapı boyalı. Ağır hasar yoktur.'
+};
+const parsedBody = parseBodyCondition(bodyWorkCar);
+assert.equal(parsedBody.isHeavyDamage, false, '"Ağır hasar yoktur" ağır hasar sayılmamalı');
+assert.ok(parsedBody.changed >= 1, 'Motor kaputu değişen yakalanmalı');
+assert.ok(parsedBody.painted >= 2, '2 boyalı parça yakalanmalı');
+const bodyBase = analyzeListingLocally(bodyWorkCar);
+const bodyMerged = mergeAiWithLocal(overlyGenerousAi, bodyBase, bodyWorkCar, [], 'Gemini', 'tr');
+assert.ok(bodyMerged.categories.find(c => c.key === 'condition').score <= 12, `Değişen+boyalı hasar puanı kırılmalı, aldı: ${bodyMerged.categories.find(c => c.key === 'condition').score}`);
+assert.ok(bodyMerged.overallScore <= 78, `Değişen+boyalı genel puan max 78 olmalı, aldı: ${bodyMerged.overallScore}`);
+console.log(`✅ 9. Ağır hasar (91->${heavyMerged.overallScore}/100) ve boya/değişen (91->${bodyMerged.overallScore}/100) kesin puan tavanları doğrulandı.`);
 
 console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');

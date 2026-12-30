@@ -173,6 +173,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             ok: true,
             mtv: baseContext.mtv,
             emsalStats,
+            damageAlert: baseContext.damageAlert,
             settings: {
               autoOpenPanel: settings.autoOpenPanel !== false,
               panelSide: settings.panelSide || 'right',

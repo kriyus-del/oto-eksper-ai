@@ -1,5 +1,13 @@
 # Değişiklik Notları (Changelog)
 
+## v1.3.0 (30 Aralık 2026)
+### Hasar, Boya & Değişen Güvenliği ve Kesin Puan Tavanı
+- **🚨 Doğrudan Ağır Hasar Uyarısı:** Ağır hasar / pert kayıtlı araçlarda panelin en üstünde doğrudan **"🚨 DİKKAT: BU ARAÇ AĞIR HASARLI!"** kırmızı uyarı bandı ve küçültülmüş rozette acil etiket gösterilir; Hasar/Boya puanı en fazla **3/20**, genel puan en fazla **45/100** ile sınırlandırılır.
+- **⚠️ Boya & Değişen Uyarısı ve Puan Kırma:** Görsel hasar şeması ve ilan açıklamasından (rakam yazmadan parça adı geçse bile) değişen/boyalı/lokal boyalı parçalar tespit edilip üst uyarı bandında gösterilir; yapay zeka fazla cömert puan verse bile her değişen (`-4`), boya (`-2`) ve lokal boya (`-1`) için kesin tavan uygulanır.
+- **Yapısal Hasar (Şase/Podye/Airbag/Tavan):** Taşıyıcı ve güvenlik parçası işlemlerinde kırmızı uyarı ve max **52/100** genel puan tavanı uygulanır.
+
+---
+
 ## v1.2.1 (25 Aralık 2026)
 ### Güvenlik & Minimum İzin İyileştirmesi
 - Kullanılmayan `activeTab` izni ve `web_accessible_resources` tanımı tamamen kaldırıldı; eklenti artık yalnızca **`storage`** iznini ister.

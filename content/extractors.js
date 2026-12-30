@@ -211,6 +211,10 @@
       const ccTextMatch = infoBlockText.match(/Motor\s+Hacmi[\s:\u00a0]*(\d{3,4}(?:\s*-\s*\d{3,4})?\s*(?:cc|cm3|cm³)?)/i);
       if (ccTextMatch) props['motor hacmi'] = ccTextMatch[1];
     }
+    if (!props['agir hasar kayitli']) {
+      const heavyMatch = infoBlockText.match(/Ağır\s+Hasar\s+Kayıtlı[\s:\u00a0]*(Evet|Hayır|Var|Yok)/i);
+      if (heavyMatch) props['agir hasar kayitli'] = heavyMatch[1];
+    }
 
     // Başlık
     const titleEl = doc.querySelector('.classifiedDetailTitle h1, h1.classifiedDetailTitle, h1');
@@ -246,26 +250,92 @@
       ? Array.from(locLinks).map(a => cleanText(a.textContent)).filter(Boolean).join(' / ')
       : '';
 
-    // Boya / Değişen (Sahibinden görsel ekspertiz özeti)
-    let paintedPartsCount = 0;
-    let changedPartsCount = 0;
-    let localPaintedCount = 0;
+    // Boya / Değişen (Sahibinden görsel ekspertiz şeması + parça listesi)
+    const changedParts = [];
+    const paintedParts = [];
+    const localPaintedParts = [];
     const damageLines = [];
-    const damageSections = doc.querySelectorAll('.classified-painted-parts li, .car-damage-info-list li, .damage-area-list li');
-    for (const item of damageSections) {
-      const txt = cleanText(item.textContent);
-      if (!txt) continue;
-      damageLines.push(txt);
-      if (/değişen/i.test(txt)) changedPartsCount++;
-      else if (/lokal\s*boyal/i.test(txt)) localPaintedCount++;
-      else if (/boyal/i.test(txt)) paintedPartsCount++;
+
+    const pushUnique = (arr, val) => {
+      const v = cleanText(val);
+      if (v && v.length <= 60 && !arr.includes(v)) arr.push(v);
+    };
+
+    // 1) Grup başlığı + ul/li yapısı (örn: <h3>Değişen</h3><ul><li>Motor Kaputu</li></ul>)
+    const damageContainers = doc.querySelectorAll('.car-damage-info, .car-damage-info-list, .classified-painted-parts, .damage-area-list, #painted-parts-info, [class*="damage-info"]');
+    for (const container of damageContainers) {
+      // Alt bloklarda başlık kontrolü
+      const headings = container.querySelectorAll('h2, h3, h4, h5, strong, .damage-title, [class*="title"]');
+      for (const h of headings) {
+        const hTxt = cleanText(h.textContent).toLowerCase();
+        const isChangedH = /değişen|degisen/.test(hTxt);
+        const isLocalH = /lokal/.test(hTxt);
+        const isPaintedH = !isLocalH && /boyal[ıi]|boya/.test(hTxt);
+        if (!isChangedH && !isLocalH && !isPaintedH) continue;
+
+        const listEl = h.nextElementSibling?.matches?.('ul, ol, div') ? h.nextElementSibling : h.parentElement?.querySelector('ul, ol');
+        if (listEl) {
+          for (const li of listEl.querySelectorAll('li')) {
+            const pName = cleanText(li.textContent);
+            if (!pName || /yok|orijinal|belirtilme/i.test(pName)) continue;
+            if (isChangedH) pushUnique(changedParts, pName);
+            else if (isLocalH) pushUnique(localPaintedParts, pName);
+            else if (isPaintedH) pushUnique(paintedParts, pName);
+          }
+        }
+      }
+
+      // Doğrudan li üzerinde sınıf veya durum metni varsa (örn: li.changed-new, li.painted-new)
+      for (const item of container.querySelectorAll('li')) {
+        const cls = (item.className || '').toLowerCase();
+        const txt = cleanText(item.textContent);
+        if (!txt || /orijinal|belirtilme/i.test(txt)) continue;
+
+        if (/\bchanged\b|changed-new|changed-part/.test(cls) || /değişen|degisen/i.test(txt)) {
+          if (!/değişen\s*(yok|0|bulunm)/i.test(txt)) {
+            pushUnique(changedParts, txt);
+            damageLines.push(txt);
+          }
+        } else if (/local-painted|lokal\s*boyal/i.test(cls + ' ' + txt)) {
+          pushUnique(localPaintedParts, txt);
+          damageLines.push(txt);
+        } else if (/\bpainted\b|painted-new|painted-part/.test(cls) || /boyal[ıi]/i.test(txt)) {
+          if (!/boyasız|boya\s*(yok|0)/i.test(txt)) {
+            pushUnique(paintedParts, txt);
+            damageLines.push(txt);
+          }
+        }
+      }
     }
-    // Alternatif şema sınıf sayımı
-    if (!changedPartsCount) {
-      changedPartsCount = doc.querySelectorAll('.changed-part, [class*="changed"]').length > 15
-        ? 0
-        : doc.querySelectorAll('.car-parts .changed, .painted-parts .changed').length;
+
+    // 2) Araç diyagramı SVG / div sınıf sayımı (parça adı yakalanamadıysa)
+    if (changedParts.length === 0) {
+      const diagChanged = doc.querySelectorAll('.car-parts .changed, .car-parts .changed-new, .painted-parts .changed, [data-damage="changed"]');
+      if (diagChanged.length > 0 && diagChanged.length <= 15) {
+        diagChanged.forEach((el, i) => pushUnique(changedParts, el.getAttribute('title') || el.getAttribute('data-part') || `Değişen #${i + 1}`));
+      }
     }
+    if (paintedParts.length === 0) {
+      const diagPainted = doc.querySelectorAll('.car-parts .painted, .car-parts .painted-new, .painted-parts .painted, [data-damage="painted"]');
+      if (diagPainted.length > 0 && diagPainted.length <= 15) {
+        diagPainted.forEach((el, i) => pushUnique(paintedParts, el.getAttribute('title') || el.getAttribute('data-part') || `Boyalı #${i + 1}`));
+      }
+    }
+    if (localPaintedParts.length === 0) {
+      const diagLocal = doc.querySelectorAll('.car-parts .local-painted, .car-parts .local-painted-new, [data-damage="local-painted"]');
+      if (diagLocal.length > 0 && diagLocal.length <= 15) {
+        diagLocal.forEach((el, i) => pushUnique(localPaintedParts, el.getAttribute('title') || el.getAttribute('data-part') || `Lokal Boyalı #${i + 1}`));
+      }
+    }
+
+    const changedPartsCount = changedParts.length;
+    const paintedPartsCount = paintedParts.length;
+    const localPaintedCount = localPaintedParts.length;
+
+    const summaryChunks = [];
+    if (changedPartsCount) summaryChunks.push(`${changedPartsCount} değişen (${changedParts.join(', ')})`);
+    if (paintedPartsCount) summaryChunks.push(`${paintedPartsCount} boyalı (${paintedParts.join(', ')})`);
+    if (localPaintedCount) summaryChunks.push(`${localPaintedCount} lokal boyalı (${localPaintedParts.join(', ')})`);
 
     const imgEl = doc.querySelector('.classifiedDetailMainPhoto img, img.s-image, meta[property="og:image"]');
     const imageUrl = imgEl?.getAttribute?.('src') || imgEl?.getAttribute?.('content') || ld.imageUrl || '';
@@ -281,7 +351,10 @@
       paintedPartsCount,
       changedPartsCount,
       localPaintedCount,
-      damageSummary: damageLines.join(', '),
+      changedParts,
+      paintedParts,
+      localPaintedParts,
+      damageSummary: summaryChunks.join(' | ') || damageLines.join(', '),
       rawProperties: props
     };
 
@@ -357,17 +430,32 @@
     const locEl = doc.querySelector('.product-location, .location-info, [class*="location"]');
     const location = cleanText(locEl?.textContent);
 
-    // Boya / Değişen özeti
+    // Boya / Değişen özeti (Arabam.com)
     let paintedPartsCount = 0;
     let changedPartsCount = 0;
     let localPaintedCount = 0;
-    const damageText = cleanText(doc.querySelector('.damage-info, .car-damage-info, [class*="damage-summary"]')?.textContent || props['boya-degisen'] || '');
-    const chM = damageText.match(/(\d+)\s*değişen/i);
-    const pM = damageText.match(/(\d+)\s*(?:tam\s*)?boyalı/i);
-    const lpM = damageText.match(/(\d+)\s*lokal/i);
+    const damageText = cleanText(
+      doc.querySelector('.damage-info, .car-damage-info, [class*="damage-summary"], .property-value[data-testid*="damage"]')?.textContent
+      || props['boya-degisen']
+      || props['boya degisen']
+      || ''
+    );
+    const chM = damageText.match(/(\d+)\s*(?:parça\s*)?değişen/i);
+    const pM = damageText.match(/(\d+)\s*(?:parça\s*|tam\s*)?boyal[ıi]/i);
+    const lpM = damageText.match(/(\d+)\s*(?:parça\s*)?lokal/i);
     if (chM) changedPartsCount = parseInt(chM[1], 10);
     if (pM) paintedPartsCount = parseInt(pM[1], 10);
     if (lpM) localPaintedCount = parseInt(lpM[1], 10);
+
+    // Eğer Arabam.com'da hasar şeması elemanları varsa onları da say
+    if (!changedPartsCount) {
+      const arbCh = doc.querySelectorAll('[class*="damage-changed"], [class*="part-changed"]');
+      if (arbCh.length > 0 && arbCh.length <= 15) changedPartsCount = arbCh.length;
+    }
+    if (!paintedPartsCount) {
+      const arbP = doc.querySelectorAll('[class*="damage-painted"], [class*="part-painted"]');
+      if (arbP.length > 0 && arbP.length <= 15) paintedPartsCount = arbP.length;
+    }
 
     const imgEl = doc.querySelector('.slider-img img, .product-image img, meta[property="og:image"]');
     const imageUrl = imgEl?.getAttribute?.('src') || imgEl?.getAttribute?.('content') || ld.imageUrl || '';

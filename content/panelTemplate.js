@@ -12,7 +12,7 @@
     const siteTag = listing?.site || 'bilinmiyor';
     const provider = report?.providerLabel || '-';
     const body = encodeURIComponent(
-      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.2.1\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.3.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
     );
     return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
   }
@@ -637,6 +637,55 @@
       background: rgba(14, 165, 233, 0.12);
       border: 1px solid rgba(14, 165, 233, 0.3);
       color: #bae6fd;
+    }
+    .oe-dmg-banner {
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .oe-dmg-banner.critical {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.28), rgba(153, 27, 27, 0.25));
+      border: 1.5px solid #ef4444;
+      color: #fee2e2;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.22);
+    }
+    .oe-dmg-banner.warning {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      color: #fef3c7;
+    }
+    .oe-dmg-banner.caution {
+      background: rgba(251, 191, 36, 0.11);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fef3c7;
+    }
+    .oe-dmg-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .oe-dmg-sub {
+      font-size: 11.2px;
+      line-height: 1.4;
+      opacity: 0.94;
+    }
+    .oe-dmg-parts {
+      font-size: 10.8px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .oe-theme-light .oe-dmg-banner.critical {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+    .oe-theme-light .oe-dmg-banner.warning,
+    .oe-theme-light .oe-dmg-banner.caution {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
     }
 
     /* Hızlı API Anahtarı Kutusu */
@@ -1359,21 +1408,68 @@
     `;
   }
 
+  function renderDamageBanner(dmg, t) {
+    if (!dmg || dmg.level === 'clean') return '';
+
+    const partsBadges = [];
+    if (dmg.isFullPainted) partsBadges.push(t.dmgFullPainted);
+    if (dmg.changed > 0) partsBadges.push(`${dmg.changed} ${t.dmgChangedWord}`);
+    if (dmg.painted > 0 && !dmg.isFullPainted) partsBadges.push(`${dmg.painted} ${t.dmgPaintedWord}`);
+    if (dmg.localPainted > 0) partsBadges.push(`${dmg.localPainted} ${t.dmgLocalWord}`);
+    if (dmg.tramerTL) partsBadges.push(`Tramer: ${fmtTL(dmg.tramerTL)}`);
+
+    const partNames = [];
+    if (dmg.changedParts?.length) partNames.push(`${t.dmgChangedWord}: ${dmg.changedParts.slice(0, 6).join(', ')}`);
+    if (dmg.paintedParts?.length) partNames.push(`${t.dmgPaintedWord}: ${dmg.paintedParts.slice(0, 6).join(', ')}`);
+    if (dmg.localPaintedParts?.length) partNames.push(`${t.dmgLocalWord}: ${dmg.localPaintedParts.slice(0, 6).join(', ')}`);
+
+    if (dmg.isHeavyDamage) {
+      return `
+        <div class="oe-dmg-banner critical">
+          <div class="oe-dmg-title">${t.dmgHeavyTitle}</div>
+          <div class="oe-dmg-sub">${t.dmgHeavySub}</div>
+          ${partsBadges.length ? `<div class="oe-dmg-parts"><strong>${esc(partsBadges.join(' • '))}</strong></div>` : ''}
+        </div>
+      `;
+    }
+
+    if (dmg.hasStructuralDamage) {
+      return `
+        <div class="oe-dmg-banner critical">
+          <div class="oe-dmg-title">${t.dmgStructTitle}</div>
+          <div class="oe-dmg-sub">${t.dmgStructSub}</div>
+          ${partsBadges.length ? `<div class="oe-dmg-parts"><strong>${esc(partsBadges.join(' • '))}</strong></div>` : ''}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="oe-dmg-banner ${dmg.level === 'warning' ? 'warning' : 'caution'}">
+        <div class="oe-dmg-title">${t.dmgBodyTitle}: ${esc(partsBadges.join(' • '))}</div>
+        <div class="oe-dmg-sub">${esc(t.dmgScoreCappedNote(dmg.conditionCap))}</div>
+        ${partNames.length ? `<div class="oe-dmg-parts">${esc(partNames.join(' | '))}</div>` : ''}
+      </div>
+    `;
+  }
+
   function renderDrawerInner(state) {
-    const { listing, report, mtv, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg, lang } = state;
+    const { listing, report, mtv, damageAlert, activeTab, loadingAi, aiError, hasApiKey, savedCompare, panelSide, showSettings, fullSettings, settingsSaveMsg, lang } = state;
     const t = window.OtoEksperI18n.getStrings(lang);
     const modelJoin = `${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim();
     const carLabel = modelJoin ? `${listing.year || ''} ${modelJoin}`.trim() : (listing.title || String(listing.year || ''));
+    const activeDamage = report?.damageAlert || damageAlert;
+    const damageBannerHtml = showSettings ? '' : renderDamageBanner(activeDamage, t);
 
     let bodyHtml = '';
     if (showSettings) {
       bodyHtml = renderSettingsView(fullSettings, settingsSaveMsg, t);
     } else if (loadingAi && !report) {
-      bodyHtml = renderLoadingView(listing, mtv, t);
+      bodyHtml = damageBannerHtml + renderLoadingView(listing, mtv, t);
     } else if (!hasApiKey && !report) {
-      bodyHtml = renderNeedsKeyView(listing, mtv, t);
+      bodyHtml = damageBannerHtml + renderNeedsKeyView(listing, mtv, t);
     } else if (!report) {
       bodyHtml = `
+        ${damageBannerHtml}
         ${aiError ? `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>` : ''}
         <div class="oe-card" style="text-align:center; padding:20px 14px;">
           <div style="font-size:13px; font-weight:700; margin-bottom:8px;">${t.aiFailedTitle}</div>
@@ -1382,6 +1478,7 @@
         </div>
       `;
     } else {
+      if (damageBannerHtml) bodyHtml += damageBannerHtml;
       if (aiError) {
         bodyHtml += `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>`;
       }
@@ -1447,7 +1544,7 @@
           ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
         </button>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
-          <span>OtoEksper AI v1.2.1 • 2026 MTV</span>
+          <span>OtoEksper AI v1.3 • 2026 MTV</span>
           <div style="display:flex; gap:10px; align-items:center;">
             <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.footerGithub}</a>
             <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">${t.footerBug}</a>
