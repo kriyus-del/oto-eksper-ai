@@ -12,7 +12,7 @@
     const siteTag = listing?.site || 'bilinmiyor';
     const provider = report?.providerLabel || '-';
     const body = encodeURIComponent(
-      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.4.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
+      `### Hata Açıklaması\nKarşılaştığınız hatayı kısaca anlatın:\n\n### Tekrarlama Adımları\n1. \n2. \n\n### Ortam Bilgisi (Otomatik)\n- Eklenti Sürümü: v1.5.0\n- Platform: ${siteTag}\n- AI Sağlayıcı: ${provider}\n- Tarayıcı: Chrome / Edge\n`
     );
     return `${GITHUB_REPO_URL}/issues/new?title=${title}&body=${body}&labels=bug`;
   }
@@ -702,6 +702,40 @@
       border-bottom-color: #a7f3d0;
       color: #065f46;
     }
+    .oe-ph-banner {
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .oe-ph-banner.drop {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+    .oe-ph-banner.rise {
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      color: #fed7aa;
+    }
+    .oe-theme-light .oe-ph-banner.drop { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .oe-theme-light .oe-ph-banner.rise { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .oe-loan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .oe-loan-grid .oe-field { margin-bottom: 0; }
+    .oe-loan-grid .oe-input,
+    .oe-loan-grid .oe-select { padding: 6px 7px; font-size: 11px; width: 100%; }
+    .oe-share-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
 
     /* Hızlı API Anahtarı Kutusu */
     .oe-key-box {
@@ -881,7 +915,34 @@
     `;
   }
 
-  function renderOverviewTab(report, listing, t) {
+  function fmtShortDate(ts, lang) {
+    try {
+      return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' });
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function renderPriceHistoryBanner(ph, t, lang) {
+    if (!ph || !ph.tracked || (ph.direction !== 'drop' && ph.direction !== 'rise')) return '';
+    const isDrop = ph.direction === 'drop';
+    const title = isDrop
+      ? t.phDropTitle(fmtTL(Math.abs(ph.diffFromFirstTL)), ph.diffFromFirstPct)
+      : t.phRiseTitle(fmtTL(Math.abs(ph.diffFromFirstTL)), ph.diffFromFirstPct);
+    const trail = (ph.points || [])
+      .slice(-4)
+      .map(pt => `${fmtShortDate(pt.at, lang)}: ${fmtTL(pt.priceTL)}`)
+      .join(' → ');
+
+    return `
+      <div class="oe-ph-banner ${isDrop ? 'drop' : 'rise'}">
+        <div style="font-weight:800;">${esc(title)}</div>
+        <div style="font-size:10.5px; opacity:0.86;">${esc(trail)}</div>
+      </div>
+    `;
+  }
+
+  function renderOverviewTab(report, listing, t, lang) {
     const v = report.verdict || { label: t.modeAiLabel, color: '#10b981', emoji: '🚗' };
     const catsHtml = (report.categories || []).map(cat => {
       const pct = Math.round((cat.score / cat.max) * 100);
@@ -914,6 +975,8 @@
       `
       : '';
 
+    const phBanner = renderPriceHistoryBanner(report.priceHistory, t, lang);
+
     return `
       <div class="oe-hero">
         ${renderGaugeSvg(report.overallScore, v.color)}
@@ -926,6 +989,7 @@
         </div>
       </div>
 
+      ${phBanner}
       ${emsalBanner}
 
       <div class="oe-stat-grid">
@@ -999,13 +1063,36 @@
     `;
   }
 
-  function renderCostMtvTab(report, listing, t) {
+  function renderCostMtvTab(report, listing, t, state) {
     const mtv = report.mtv || {};
     const cost = report.ownershipCost || {};
     const zero = report.zeroKmInfo || {};
     const pctOfNew = (listing.priceTL && zero.priceTL)
       ? Math.min(100, Math.round((listing.priceTL / zero.priceTL) * 100))
       : null;
+
+    const fin = state?.financeState || {};
+    const includeKasko = fin.includeKasko !== false;
+    const turnkey = window.OtoEksperFinance.calculateTurnkeyCost({
+      priceTL: listing.priceTL,
+      sixMonthMtvTL: mtv.sixMonthTL || 0,
+      includeKasko
+    });
+
+    const downPaymentTL = fin.downPaymentTL !== undefined && fin.downPaymentTL !== null
+      ? fin.downPaymentTL
+      : Math.round((listing.priceTL || 0) * 0.5);
+    const loanMonths = fin.months || 24;
+    const loanRate = fin.monthlyRatePct !== undefined ? fin.monthlyRatePct : 3.49;
+    const includeLoanTax = fin.includeTaxes !== false;
+    const loan = window.OtoEksperFinance.calculateAutoLoan({
+      priceTL: listing.priceTL,
+      downPaymentTL,
+      months: loanMonths,
+      monthlyRatePct: loanRate,
+      includeTaxes: includeLoanTax
+    });
+    const bddkNote = state?.lang === 'en' ? loan.bddkHintEn : loan.bddkHintTr;
 
     return `
       <div class="oe-card">
@@ -1083,6 +1170,77 @@
           <span class="oe-kv-v" style="color:#fbbf24; font-size:14px;">${fmtTL(cost.annualTotalTL)}</span>
         </div>
       </div>
+
+      <div class="oe-card">
+        <h4 class="oe-card-title" style="color:#34d399;">${t.turnkeyTitle}</h4>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.statListingPrice}</span>
+          <span class="oe-kv-v">${fmtTL(turnkey.priceTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.turnkeyNotary}</span>
+          <span class="oe-kv-v">${fmtTL(turnkey.notaryFeeTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.turnkeyExpert}</span>
+          <span class="oe-kv-v">${fmtTL(turnkey.inspectionFeeTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.turnkeyMtv}</span>
+          <span class="oe-kv-v">${fmtTL(turnkey.firstSixMonthMtvTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.turnkeyTraffic}</span>
+          <span class="oe-kv-v">${fmtTL(turnkey.trafficInsTL)}</span>
+        </div>
+        <label class="oe-check" style="margin:6px 0 4px;">
+          <input type="checkbox" id="oe-fin-kasko" ${includeKasko ? 'checked' : ''} />
+          <span>${t.turnkeyKasko}: <strong>${fmtTL(turnkey.kaskoTL)}</strong></span>
+        </label>
+        <div class="oe-kv" style="border-top:1px solid rgba(52,211,153,0.3); margin-top:4px; padding-top:8px;">
+          <span class="oe-kv-k" style="font-weight:700;">${t.turnkeyTotal}</span>
+          <span class="oe-kv-v" style="color:#34d399; font-size:15px;">${fmtTL(turnkey.grandTotalTL)}</span>
+        </div>
+      </div>
+
+      <div class="oe-card">
+        <h4 class="oe-card-title" style="color:#38bdf8;">${t.loanTitle}</h4>
+        <div class="oe-loan-grid">
+          <div class="oe-field">
+            <label for="oe-loan-down">${t.loanDown}</label>
+            <input type="number" class="oe-input" id="oe-loan-down" min="0" step="25000" value="${esc(loan.downPaymentTL)}" />
+          </div>
+          <div class="oe-field">
+            <label for="oe-loan-term">${t.loanTerm}</label>
+            <select class="oe-select" id="oe-loan-term">
+              ${[12, 24, 36, 48].map(m => `<option value="${m}" ${loan.months === m ? 'selected' : ''}>${m} ${t.loanMonthUnit}</option>`).join('')}
+            </select>
+          </div>
+          <div class="oe-field">
+            <label for="oe-loan-rate">${t.loanRate}</label>
+            <input type="number" class="oe-input" id="oe-loan-rate" min="0" max="15" step="0.1" value="${esc(loan.monthlyRatePct)}" />
+          </div>
+        </div>
+        <label class="oe-check" style="margin-bottom:8px;">
+          <input type="checkbox" id="oe-loan-tax" ${includeLoanTax ? 'checked' : ''} />
+          <span>${t.loanTaxCheck}</span>
+        </label>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.loanPrincipal}</span>
+          <span class="oe-kv-v">${fmtTL(loan.principalTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.loanMonthly}</span>
+          <span class="oe-kv-v" style="color:#38bdf8; font-size:16px;">${fmtTL(loan.monthlyPaymentTL)}</span>
+        </div>
+        <div class="oe-kv">
+          <span class="oe-kv-k">${t.loanTotalPay}</span>
+          <span class="oe-kv-v">${fmtTL(loan.totalRepaymentTL)}</span>
+        </div>
+        <div class="oe-alert info" style="margin-top:8px; font-size:10.8px;">
+          ℹ️ ${esc(bddkNote)}
+        </div>
+      </div>
     `;
   }
 
@@ -1117,6 +1275,15 @@
           <button class="oe-btn-secondary" id="oe-copy-questions" style="padding:4px 8px; font-size:10.5px;">${t.btnCopy}</button>
         </h4>
         <ul class="oe-list neutral">${qList}</ul>
+      </div>
+
+      <div class="oe-card">
+        <h4 class="oe-card-title" style="color:#34d399;">${t.shareTitle}</h4>
+        <div class="oe-share-row">
+          <button class="oe-btn-primary" id="oe-share-copy-btn" style="justify-content:center; padding:8px 6px;">${t.btnShareCopy}</button>
+          <button class="oe-btn-secondary" id="oe-share-wa-btn" style="justify-content:center; padding:8px 6px;">${t.btnShareWa}</button>
+        </div>
+        <button class="oe-btn-secondary" id="oe-share-pdf-btn" style="width:100%; justify-content:center; margin-top:7px; padding:8px;">${t.btnSharePdf}</button>
       </div>
 
       <div class="oe-card">
@@ -1363,10 +1530,10 @@
       <div class="oe-card">
         <h4 class="oe-card-title">
           <span>${t.updSectionTitle}</span>
-          <span style="font-size:10.5px; color:#94a3b8;">v1.4.0</span>
+          <span style="font-size:10.5px; color:#94a3b8;">v1.5.0</span>
         </h4>
         <div id="oe-upd-status-text" style="font-size:11.5px; margin-bottom:8px; color:#cbd5e1;">
-          ${settingsData?._updateStatusHtml || esc(t.updUpToDate('1.4.0'))}
+          ${settingsData?._updateStatusHtml || esc(t.updUpToDate('1.5.0'))}
         </div>
         <button class="oe-btn-secondary" id="oe-check-update-btn" style="width:100%; justify-content:center; padding:7px;">
           ${t.updCheckBtn}
@@ -1556,10 +1723,10 @@
         bodyHtml += `<div class="oe-alert error">⚠️ ${esc(aiError)}</div>`;
       }
 
-      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing, t);
+      if (activeTab === 'overview') bodyHtml += renderOverviewTab(report, listing, t, lang);
       else if (activeTab === 'proscons') bodyHtml += renderProsConsTab(report, t);
       else if (activeTab === 'alts') bodyHtml += renderAlternativesTab(report, listing, t);
-      else if (activeTab === 'cost') bodyHtml += renderCostMtvTab(report, listing, t);
+      else if (activeTab === 'cost') bodyHtml += renderCostMtvTab(report, listing, t, state);
       else if (activeTab === 'tools') bodyHtml += renderToolsTab(report, listing, t);
     }
 
@@ -1615,11 +1782,15 @@
 
       <div class="oe-footer" style="flex-direction:column; align-items:stretch; gap:7px;">
         ${report ? `
-        <button class="oe-btn-secondary" id="oe-save-compare-btn" style="width:100%; justify-content:center;">
-          ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
-        </button>` : ''}
+        <div style="display:flex; gap:6px;">
+          <button class="oe-btn-secondary" id="oe-save-compare-btn" style="flex:1; justify-content:center;">
+            ${savedCompare ? t.btnSavedCompare : t.btnSaveCompare}
+          </button>
+          <button class="oe-btn-secondary" id="oe-footer-share-btn" title="${t.btnShareCopy}" style="padding:7px 9px;">${t.btnFooterShare}</button>
+          <button class="oe-btn-secondary" id="oe-footer-pdf-btn" title="${t.btnSharePdf}" style="padding:7px 9px;">${t.btnFooterPdf}</button>
+        </div>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10.5px; color:#64748b;">
-          <span>OtoEksper AI v1.4.0 • 2026 MTV</span>
+          <span>OtoEksper AI v1.5.0 • 2026 MTV</span>
           <div style="display:flex; gap:10px; align-items:center;">
             <a href="${GITHUB_PROFILE_URL}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.footerGithub}</a>
             <a href="${buildBugReportUrl(listing, report)}" target="_blank" rel="noopener noreferrer" style="color:#f87171; text-decoration:none; font-weight:600;">${t.footerBug}</a>
@@ -1629,9 +1800,59 @@
     `;
   }
 
+  function buildPrintableReportHtml(listing, report, lang) {
+    const isEn = lang === 'en';
+    const carLabel = `${listing.year || ''} ${listing.brand || ''} ${listing.series || ''} ${listing.model || ''}`.trim() || listing.title || 'OtoEksper AI';
+    const dmg = report.damageAlert;
+    const turnkey = window.OtoEksperFinance.calculateTurnkeyCost({
+      priceTL: listing.priceTL,
+      sixMonthMtvTL: report.mtv?.sixMonthTL || 0,
+      includeKasko: true
+    });
+    return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><title>OtoEksper AI — ${esc(carLabel)}</title>
+      <style>
+        body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#0f172a;max-width:780px;margin:24px auto;padding:0 18px;line-height:1.5;}
+        .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px;}
+        .score{font-size:34px;font-weight:800;color:${esc(report.verdict?.color || '#059669')};}
+        .warn{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:700;background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b;}
+        .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+        .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;}
+        .box small{color:#64748b;display:block;font-size:11px;}
+        .box strong{font-size:15px;}
+        table{width:100%;border-collapse:collapse;margin-bottom:18px;}
+        th,td{border-bottom:1px solid #e2e8f0;padding:8px 6px;text-align:left;font-size:13px;}
+        h3{margin:16px 0 8px;font-size:15px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;}
+        ul{margin:6px 0 12px 20px;font-size:13px;}
+        .foot{margin-top:24px;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:10px;}
+      </style></head><body>
+      <div class="top">
+        <div><h1 style="margin:0;font-size:20px;">🚗 OtoEksper AI — ${esc(carLabel)}</h1><div style="color:#475569;font-size:12px;">${esc(listing.title || '')}</div></div>
+        <div style="text-align:right;"><div class="score">${esc(report.overallScore)}/100</div><div style="font-weight:700;font-size:13px;">${esc(report.verdict?.label || '')}</div></div>
+      </div>
+      ${dmg?.isHeavyDamage ? `<div class="warn">🚨 ${isEn ? 'WARNING: HEAVY DAMAGE / SALVAGE RECORD!' : 'DİKKAT: BU ARAÇ AĞIR HASAR KAYITLIDIR!'}</div>` : ''}
+      <p>${esc(report.summary || '')}</p>
+      <div class="grid">
+        <div class="box"><small>${isEn ? 'Listing Price' : 'İlan Fiyatı'}</small><strong>${fmtTL(listing.priceTL)}</strong></div>
+        <div class="box"><small>${isEn ? '2026 New Price' : '2026 Sıfır Fiyatı'}</small><strong>${fmtTL(report.zeroKmInfo?.priceTL)}</strong></div>
+        <div class="box"><small>${isEn ? '2026 6-Mo Tax' : '2026 6 Aylık MTV'}</small><strong>${fmtTL(report.mtv?.sixMonthTL)}</strong></div>
+        <div class="box"><small>${isEn ? 'Est. Turnkey Total' : 'Anahtar Teslim'}</small><strong>${fmtTL(turnkey.grandTotalTL)}</strong></div>
+      </div>
+      <h3>${isEn ? 'Category Breakdown' : 'Kategori Bazlı Puanlama'}</h3>
+      <table>${(report.categories || []).map(c => `<tr><td><strong>${esc(c.name)}</strong></td><td>${c.score}/${c.max}</td><td>${esc(c.reason)}</td></tr>`).join('')}</table>
+      <h3>👍 ${isEn ? 'Why Buy' : 'Neden Alınır?'}</h3><ul>${(report.pros || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+      <h3>👎 ${isEn ? 'Why Avoid / Risks' : 'Neden Alınmaz?'}</h3><ul>${(report.cons || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      <h3>🤝 ${isEn ? 'Negotiation & Questions' : 'Pazarlık & Satıcıya Sorular'}</h3>
+      <p><strong>${isEn ? 'Target Offer:' : 'Önerilen Hedef Teklif:'}</strong> ${fmtTL(report.negotiation?.targetPriceTL)} — ${esc(report.negotiation?.strategy || '')}</p>
+      <ul>${(report.questionsForSeller || []).map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+      <div class="foot">OtoEksper AI v1.5.0 • ${esc(listing.url || '')} • ${isEn ? 'For informational purposes only.' : 'Yalnızca bilgilendirme amaçlıdır; alım öncesi kurumsal ekspertiz yaptırınız.'}</div>
+      <script>window.onload = () => setTimeout(() => window.print(), 250);</script>
+    </body></html>`;
+  }
+
   global.OtoEksperTemplate = {
     PANEL_CSS,
     renderDrawerInner,
+    buildPrintableReportHtml,
     fmtTL
   };
 })(typeof window !== 'undefined' ? window : globalThis);

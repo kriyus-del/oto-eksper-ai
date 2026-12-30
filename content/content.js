@@ -26,7 +26,14 @@
     mtv: null,
     emsalStats: null,
     damageAlert: null,
+    priceHistory: null,
     updateInfo: null,
+    financeState: {
+      includeKasko: true,
+      months: 24,
+      monthlyRatePct: 3.49,
+      includeTaxes: true
+    },
     report: null,
     loadingAi: false,
     aiError: '',
@@ -403,6 +410,80 @@
       };
     }
 
+    // WhatsApp özet kopyala, WhatsApp'ta aç & PDF yazdır butonları
+    const copySummaryHandler = async (btnEl) => {
+      const t = window.OtoEksperI18n.getStrings(state.lang);
+      const txt = window.OtoEksperFinance.buildShareSummaryText(state.listing, state.report, state.lang);
+      try {
+        await navigator.clipboard.writeText(txt);
+        const orig = btnEl.textContent;
+        btnEl.textContent = t.btnCopied;
+        setTimeout(() => { btnEl.textContent = orig; }, 1800);
+      } catch (_) {}
+    };
+
+    const shareCopyBtn = root.getElementById('oe-share-copy-btn');
+    if (shareCopyBtn) shareCopyBtn.onclick = () => copySummaryHandler(shareCopyBtn);
+    const footerShareBtn = root.getElementById('oe-footer-share-btn');
+    if (footerShareBtn) footerShareBtn.onclick = () => copySummaryHandler(footerShareBtn);
+
+    const shareWaBtn = root.getElementById('oe-share-wa-btn');
+    if (shareWaBtn) {
+      shareWaBtn.onclick = () => {
+        const txt = window.OtoEksperFinance.buildShareSummaryText(state.listing, state.report, state.lang);
+        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+      };
+    }
+
+    const openPdfHandler = () => {
+      const html = window.OtoEksperTemplate.buildPrintableReportHtml(state.listing, state.report, state.lang);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    };
+    const sharePdfBtn = root.getElementById('oe-share-pdf-btn');
+    if (sharePdfBtn) sharePdfBtn.onclick = openPdfHandler;
+    const footerPdfBtn = root.getElementById('oe-footer-pdf-btn');
+    if (footerPdfBtn) footerPdfBtn.onclick = openPdfHandler;
+
+    // Canlı Anahtar Teslim & Kredi Taksit girişleri
+    const finKasko = root.getElementById('oe-fin-kasko');
+    if (finKasko) {
+      finKasko.onchange = () => {
+        state.financeState.includeKasko = finKasko.checked;
+        renderUI();
+      };
+    }
+    const loanDown = root.getElementById('oe-loan-down');
+    if (loanDown) {
+      loanDown.onchange = () => {
+        state.financeState.downPaymentTL = Math.max(0, parseInt(loanDown.value, 10) || 0);
+        renderUI();
+      };
+    }
+    const loanTerm = root.getElementById('oe-loan-term');
+    if (loanTerm) {
+      loanTerm.onchange = () => {
+        state.financeState.months = parseInt(loanTerm.value, 10) || 24;
+        renderUI();
+      };
+    }
+    const loanRate = root.getElementById('oe-loan-rate');
+    if (loanRate) {
+      loanRate.onchange = () => {
+        state.financeState.monthlyRatePct = Math.max(0, parseFloat(loanRate.value) || 0);
+        renderUI();
+      };
+    }
+    const loanTax = root.getElementById('oe-loan-tax');
+    if (loanTax) {
+      loanTax.onchange = () => {
+        state.financeState.includeTaxes = loanTax.checked;
+        renderUI();
+      };
+    }
+
     const saveKeyBtn = root.getElementById('oe-save-quick-key');
     if (saveKeyBtn) {
       saveKeyBtn.onclick = async () => {
@@ -506,6 +587,7 @@
       state.mtv = null;
       state.emsalStats = null;
       state.damageAlert = null;
+      state.priceHistory = null;
       removeHost();
       lastAnalyzedUrl = '';
       await runSearchHarvestIfApplicable();
@@ -532,7 +614,9 @@
       state.mtv = resp.mtv || null;
       state.emsalStats = resp.emsalStats || null;
       state.damageAlert = resp.damageAlert || null;
+      state.priceHistory = resp.priceHistory || null;
       state.updateInfo = resp.updateInfo || null;
+      state.financeState.downPaymentTL = Math.round((listing.priceTL || 0) * 0.5);
       state.hasApiKey = Boolean(resp.settings?.hasApiKey);
       state.panelSide = resp.settings?.panelSide || 'right';
       state.theme = resp.settings?.theme || 'dark';

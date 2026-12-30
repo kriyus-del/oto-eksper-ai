@@ -10,9 +10,11 @@ import { analyzeListingLocally, extractTramerAmount, parseBodyCondition } from '
 import { parseJsonFromModelText, mergeAiWithLocal } from '../lib/aiService.js';
 import { findMatchingEmsals, buildLocalAlternatives } from '../lib/emsal.js';
 import { compareSemver } from '../lib/updater.js';
+import { recordPriceSnapshot, analyzePriceHistory } from '../lib/priceHistory.js';
 
 const require = createRequire(import.meta.url);
 const i18n = require('../lib/i18n.js');
+const finance = require('../lib/finance.js');
 const extractors = require('../content/extractors.js');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -255,5 +257,25 @@ assert.equal(compareSemver('v2.0.0', '1.9.9'), 1);
 assert.equal(compareSemver('v1.4.0', '1.4.0'), 0);
 assert.equal(compareSemver('1.3.1', '1.4.0'), -1);
 console.log('✅ 11. GitHub sürüm karşılaştırma (semver) doğrulandı.');
+
+// 12. Fiyat Geçmişi & İndirim Takibi Testi
+let phMap = {};
+phMap = recordPriceSnapshot(phMap, 'sahibinden_123', 1350000, Date.now() - 86400000 * 5);
+phMap = recordPriceSnapshot(phMap, 'sahibinden_123', 1280000, Date.now());
+const phAnalysis = analyzePriceHistory(phMap['sahibinden_123'], 1280000);
+assert.equal(phAnalysis.direction, 'drop');
+assert.equal(phAnalysis.diffFromFirstTL, -70000);
+assert.equal(phAnalysis.points.length, 2);
+console.log(`✅ 12. Fiyat geçmişi & indirim takibi doğrulandı (${phAnalysis.diffFromFirstTL.toLocaleString('tr-TR')} TL).`);
+
+// 13. Anahtar Teslim Maliyet, Kredi Taksit & WhatsApp Paylaşım Özeti Testi
+const tk = finance.calculateTurnkeyCost({ priceTL: 1200000, sixMonthMtvTL: 4500, includeKasko: true });
+assert.ok(tk.grandTotalTL > 1200000 + 20000, 'Anahtar teslim toplam masrafları eklemeli');
+const loan = finance.calculateAutoLoan({ priceTL: 1200000, downPaymentTL: 600000, months: 24, monthlyRatePct: 3.49, includeTaxes: true });
+assert.equal(loan.principalTL, 600000);
+assert.ok(loan.monthlyPaymentTL > 35000 && loan.monthlyPaymentTL < 55000, `24 ay 600K kredi taksiti makul olmalı: ${loan.monthlyPaymentTL}`);
+const shareTxt = finance.buildShareSummaryText(cleanCorolla, cleanReport, 'tr');
+assert.ok(shareTxt.includes('OtoEksper AI') && shareTxt.includes('/100'), 'WhatsApp paylaşım özeti düzgün üretilmeli');
+console.log(`✅ 13. Anahtar teslim (${tk.grandTotalTL.toLocaleString('tr-TR')} TL), kredi (${loan.monthlyPaymentTL.toLocaleString('tr-TR')} TL/ay) ve WhatsApp özeti doğrulandı.`);
 
 console.log('\n🎉 TÜM TESTLER BAŞARIYLA GEÇTİ!');

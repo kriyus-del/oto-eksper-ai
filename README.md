@@ -12,8 +12,11 @@ Türkiye'deki popüler araç ilan siteleri için geliştirilmiş; ilan bilgileri
 - **Pasif Emsal Hafızası (`🔁 Emsal (Beta)`) & Alternatif Araçlar:** Gezdiğiniz ilanları yerel hafızaya alıp gerçek emsallerle ortalama/medyan fiyat kıyaslaması yapar ve aynı bütçeye alınabilecek en mantıklı **3 alternatif aracı** önerir.
 - **Resmi 2026 GİB MTV Hesabı:** 58 Seri No.lu Tebliğ'e göre `(I)` (2018+), `(I/A)` (2017 ve öncesi) ve **Elektrikli (%25)** tarifeleriyle **6 aylık (Ocak / Temmuz)** ve yıllık MTV'yi kesin hesaplar.
 - **100 Üzerinden 6 Kategorili AI Puanlama:** Fiyat & Değerleme (25), KM & Yaş Uyumu (20), Hasar/Boya/Tramer (20), Kronik & Güvenilirlik (15), İşletme Maliyeti — MTV & Yakıt (10), Piyasa & Satılabilirlik (10).
-- **Neden Alınır? / Neden Alınmaz? & Pazarlık Asistanı:** Açıklama risk taraması, hedef pazarlık teklifi ve tek tıkla kopyalanabilir satıcıya sorulacak sorular.
-- **Sağ / Sol Sabit Yan Panel (`⇄`) + İlan Karşılaştırma + Bağımsız 2026 MTV Hesaplayıcı.**
+- **Neden Alınır? / Neden Alınmaz? & Pazarlık Asistanı:** Açıklama risk taraması, 4 kademeli parça önem seviyelendirmesi (çamurluk < kapı < kaput < tavan/ağır hasar), hedef pazarlık teklifi ve tek tıkla kopyalanabilir satıcıya sorulacak sorular.
+- **📉 Fiyat Geçmişi & İndirim Takibi:** Daha önce baktığınız ilanların fiyatlarını hatırlar; fiyat düştüğünde veya zamlandığında farkı tarihçesiyle gösterir.
+- **🏦 Kredi Taksit & Anahtar Teslim Gerçek Maliyet:** Peşinat, vade, faiz (KKDF+BSMV dahil) ile aylık taksiti ve noter + ekspertiz + ilk MTV + trafik/kasko dahil gerçek toplam maliyeti hesaplar.
+- **📲 WhatsApp / Usta Özeti Paylaş & 🖨️ PDF Çıktı:** Tüm raporu tek tıkla WhatsApp'a uygun özet olarak kopyalar veya yazdırılabilir PDF raporu oluşturur.
+- **🔄 Otomatik GitHub Güncelleme Bildirimi, Sağ/Sol Yan Panel (`⇄`) ve İlan Karşılaştırma.**
 
 ## Chrome / Edge Kurulumu
 1. [Releases](https://github.com/kriyus-del/oto-eksper-ai/releases) sayfasından güncel `.zip` paketini indirip bir klasöre çıkarın (veya bu repoyu `git clone` ile indirin).

@@ -7,6 +7,7 @@ import { runAiAnalysis } from './lib/aiService.js';
 import { calculateMtv2026 } from './lib/mtv.js';
 import { findMatchingEmsals } from './lib/emsal.js';
 import { fetchLatestGitHubRelease, UPDATE_CHECK_INTERVAL_MS } from './lib/updater.js';
+import { normalizeListingKey, recordPriceSnapshot, analyzePriceHistory } from './lib/priceHistory.js';
 
 const DEFAULT_SETTINGS = {
   aiProvider: 'gemini',
@@ -115,8 +116,36 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 const MARKET_CACHE_KEY = 'otoEksperMarketCache';
+const PRICE_HISTORY_KEY = 'otoEksperPriceHistory';
 const MAX_MARKET_ITEMS = 600;
 const MARKET_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function getPriceHistoryMap() {
+  const res = await chrome.storage.local.get(PRICE_HISTORY_KEY);
+  return (res[PRICE_HISTORY_KEY] && typeof res[PRICE_HISTORY_KEY] === 'object') ? res[PRICE_HISTORY_KEY] : {};
+}
+
+async function trackListingPrices(items = []) {
+  if (!Array.isArray(items) || items.length === 0) return {};
+  let map = await getPriceHistoryMap();
+  const now = Date.now();
+  let changed = false;
+  for (const item of items) {
+    if (!item || !item.priceTL) continue;
+    const key = normalizeListingKey(item);
+    if (!key) continue;
+    const prevLen = map[key]?.length || 0;
+    const lastPrice = prevLen ? map[key][prevLen - 1].priceTL : null;
+    if (lastPrice !== Math.round(Number(item.priceTL))) {
+      map = recordPriceSnapshot(map, key, item.priceTL, now);
+      changed = true;
+    }
+  }
+  if (changed) {
+    await chrome.storage.local.set({ [PRICE_HISTORY_KEY]: map });
+  }
+  return map;
+}
 
 async function getMarketCache() {
   const res = await chrome.storage.local.get(MARKET_CACHE_KEY);
@@ -214,6 +243,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       switch (message?.type) {
         case 'RECORD_SEARCH_RESULTS': {
           const stats = await recordSearchResults(message.items || []);
+          trackListingPrices(message.items || []).catch(() => {});
           sendResponse({ ok: true, ...stats });
           break;
         }
@@ -234,6 +264,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               location: message.listing.location
             }]).catch(() => {});
           }
+          const phMap = await trackListingPrices(message.listing ? [message.listing] : []);
+          const phKey = normalizeListingKey(message.listing);
+          const priceHistory = analyzePriceHistory(phMap[phKey] || [], message.listing?.priceTL);
+
           const emsalStats = findMatchingEmsals(message.listing, marketCache);
           // Yalnızca kesin 2026 GİB MTV + emsal verisi + AI prompt altlığı hazırlanır (yerel puan gösterilmez)
           const baseContext = analyzeListingLocally(message.listing, settings, emsalStats);
@@ -249,6 +283,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             mtv: baseContext.mtv,
             emsalStats,
             damageAlert: baseContext.damageAlert,
+            priceHistory,
             updateInfo,
             settings: {
               autoOpenPanel: settings.autoOpenPanel !== false,
@@ -281,10 +316,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         case 'ANALYZE_AI': {
           const settings = await getSettings();
           const marketCache = await getMarketCache();
+          const phMap = await getPriceHistoryMap();
+          const phKey = normalizeListingKey(message.listing);
+          const priceHistory = analyzePriceHistory(phMap[phKey] || [], message.listing?.priceTL);
           const emsalStats = findMatchingEmsals(message.listing, marketCache);
           const baseContext = analyzeListingLocally(message.listing, settings, emsalStats);
           const lang = resolveLanguage(settings.language);
           const report = await runAiAnalysis(message.listing, baseContext, { ...settings, resolvedLang: lang });
+          report.priceHistory = priceHistory;
           sendResponse({ ok: true, report });
           break;
         }

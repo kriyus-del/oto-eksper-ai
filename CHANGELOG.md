@@ -1,5 +1,13 @@
 # Değişiklik Notları (Changelog)
 
+## v1.5.0 (30 Aralık 2026)
+### Yeni Özellikler
+- **📉 Fiyat Geçmişi & İndirim Takibi:** Gezdiğiniz ve incelediğiniz ilanların fiyatlarını yerel olarak takip eder; aynı ilana tekrar girdiğinizde indirim veya zam varsa Özet sekmesinde fiyat tarihçesiyle gösterir.
+- **🏦 Taşıt Kredisi & Anahtar Teslim Gerçek Maliyet Hesaplayıcı:** MTV sekmesine peşinat, vade (`12/24/36/48 ay`), aylık faiz ve KKDF+BSMV vergileriyle canlı **aylık taksit** hesabı + noter, ekspertiz, ilk 6 aylık MTV, trafik sigortası ve opsiyonel kasko dahil **Anahtar Teslim Toplam Maliyet** kartı eklendi.
+- **📲 WhatsApp / Usta Özeti Paylaş & 🖨️ PDF Çıktı:** Tek tıkla WhatsApp formatında özet kopyalama, doğrudan WhatsApp'ta açma ve temiz yazdırılabilir PDF rapor çıktısı eklendi (Teklif sekmesi + alt çubuk).
+
+---
+
 ## v1.4.0 (30 Aralık 2026)
 ### Otomatik GitHub Güncelleme Bildirimi
 - **Otomatik Sürüm Kontrolü (6 Saatte Bir):** Eklenti arka planda GitHub Releases API üzerinden yeni sürüm çıkıp çıkmadığını otomatik kontrol eder.

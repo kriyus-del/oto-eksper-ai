@@ -12,8 +12,11 @@ An independent, open-source Chrome / Edge (Manifest V3) browser extension for po
 - **Passive Comps Memory (`🔁 Comps (Beta)`) & 3 Same-Budget Alternatives:** Remembers listings you browse to compute real market averages/medians and recommends the top **3 alternative models** in the same budget.
 - **Official 2026 Turkish Vehicle Tax (MTV):** Computes exact 6-month (January / July) and annual MTV under the official 2026 tariffs — `(I)` (2018+), `(I/A)` (2017 & older), and **25% EV tariff** by kW.
 - **100-Point 6-Category AI Scoring:** Price & Value (25), Mileage & Age (20), Damage & Paint (20), Reliability & Issues (15), Running Cost — Tax & Fuel (10), and Market Liquidity (10).
-- **Why Buy / Why Avoid & Negotiation Assistant:** Extracts hidden red flags from listing descriptions, suggests a target offer price, and generates one-click copyable questions for the seller.
-- **Left / Right Docked Side Panel (`⇄`), Listing Comparison List & Built-in 2026 Tax Calculator.**
+- **Why Buy / Why Avoid & 4-Tier Panel Severity:** Differentiates minor cosmetic paintwork (fender/bumper) from doors, hood, roof, structural, and salvage records with strict score caps and instant top warning banners.
+- **📉 Price History & Drop Tracking:** Automatically remembers seen listing prices and alerts you with a timeline whenever a car drops or rises in price.
+- **🏦 Auto Loan & True Turnkey Cost Calculator:** Calculates monthly installments (with optional Turkish KKDF+BSMV taxes) plus true out-of-pocket cost (notary, certified inspection, first 6-mo tax, traffic insurance & optional Kasko).
+- **📲 One-Click WhatsApp Summary & 🖨️ Print/PDF Report:** Copy a clean emoji report to share with a friend/mechanic or export a printable PDF report.
+- **🔄 Automatic GitHub Update Checker, Left/Right Side Panel (`⇄`), and Listing Comparison.**
 
 ## Installation (Chrome / Edge)
 1. Download the latest `.zip` archive from the [Releases](https://github.com/kriyus-del/oto-eksper-ai/releases) page and extract it to a folder (or `git clone` this repository).
