@@ -1,5 +1,14 @@
 # Değişiklik Notları (Changelog)
 
+## v1.6.0 (30 Aralık 2026)
+### Arayüz Yenileme (Sade & Modern Tasarım)
+- **Tek Satırlı Üst Başlık:** Ayrı AI şeridi kaldırılıp model bilgisi ince bir rozet olarak başlığa, yeniden analiz aksiyonu ise üst ikon grubuna taşındı — ilan puanı doğrudan göz hizasında açılır.
+- **Minimal Alt Çizgili Sekmeler:** Emojisiz, ferah `Özet · Maliyet/MTV · Karar · Emsal (Beta) · Teklif` sekme çubuğu.
+- **Kutu Gürültüsünden Arınmış Kartlar:** Birleşik 2×2 metrik + Anahtar Teslim kartı, sade noktalı artı/eksi listeleri, ince 5px kategori çubukları ve hizalı `tabular-nums` rakamlar.
+- **480px Ferah Panel + Gemini 503 Otomatik Yedekleme:** Daha rahat okunabilirlik ve sunucu yoğunluğunda otomatik yedek modele geçiş.
+
+---
+
 ## v1.5.0 (30 Aralık 2026)
 ### Yeni Özellikler
 - **📉 Fiyat Geçmişi & İndirim Takibi:** Gezdiğiniz ve incelediğiniz ilanların fiyatlarını yerel olarak takip eder; aynı ilana tekrar girdiğinizde indirim veya zam varsa Özet sekmesinde fiyat tarihçesiyle gösterir.
