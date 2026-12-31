@@ -24,6 +24,9 @@ const DEFAULT_SETTINGS = {
   autoCheckUpdates: true,
   dismissedUpdateVersion: '',
   panelSide: 'right',
+  panelMode: 'docked',
+  floatPos: null,
+  floatSize: null,
   annualKm: 15000
 };
 
@@ -41,9 +44,9 @@ function resolveLanguage(pref) {
 
 function getCurrentExtensionVersion() {
   try {
-    return chrome.runtime.getManifest()?.version || '2.0.0';
+    return chrome.runtime.getManifest()?.version || '2.1.0';
   } catch (_) {
-    return '2.0.0';
+    return '2.1.0';
   }
 }
 
@@ -289,6 +292,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               autoOpenPanel: settings.autoOpenPanel !== false,
               autoCheckUpdates: settings.autoCheckUpdates !== false,
               panelSide: settings.panelSide || 'right',
+              panelMode: settings.panelMode === 'floating' ? 'floating' : 'docked',
+              floatPos: settings.floatPos || null,
+              floatSize: settings.floatSize || null,
               theme: settings.theme || 'dark',
               language: settings.language || 'auto',
               resolvedLang: resolveLanguage(settings.language),

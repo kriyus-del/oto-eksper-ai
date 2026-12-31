@@ -1,5 +1,14 @@
 # Değişiklik Notları (Changelog)
 
+## v2.1.0 (31 Aralık 2026)
+### Taşınabilir Yüzen Pencere, 1080p Ekran Düzeltmesi & Yeni Logo
+- **Hibrit Sabit Yan Panel ↔ Taşınabilir Yüzen Pencere:** Üst başlıktaki Picture-in-Picture ikonuna tek tıkla basarak veya doğrudan başlıktan tutup çekerek paneli kenardan koparıp ekranın istediğin yerine taşıyabilirsin; ekranın sağ/sol kenarına yaklaştırıp bırakınca tekrar sabit yan panele yapışır.
+- **Sürüklenebilir Boyutlandırma & Hafıza:** Sabit modda iç kenardan genişlik, yüzen modda sağ-alt köşeden en/boy ayarlanabilir; seçilen mod, konum ve boyut otomatik hatırlanır.
+- **1080p (%100 & %125 Ölçek) Çakışma Düzeltmesi:** İlan sayfası gerçek `padding-right` / `border-box` alanıyla kenara itilip dar ekranlarda otomatik kompakt genişliğe geçer — satıcı telefon numarası ve üst menü artık kesinlikle kapanmaz.
+- **Yeni Premium Logo:** Metalik zümrüt-camgöbeği kalkan, spor coupe silüeti, diyagnostik nabız çizgisi ve AI yıldızlı yeni logo tüm arayüze ve eklenti ikonlarına (`16/32/48/128px`) eklendi.
+
+---
+
 ## v2.0.0 (30 Aralık 2026)
 ### Tamamen Yenilenen Sade Arayüz & Yeni Logo
 - **Yeni Vektör Logo & İkon Seti:** Koyu lacivert + zümrüt/camgöbeği modern araba & AI yıldızlı yeni logo tüm arayüze ve eklenti ikonlarına (`16/32/48/128px`) eklendi.

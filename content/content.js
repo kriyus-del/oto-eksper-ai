@@ -8,7 +8,8 @@
   'use strict';
 
   const HOST_ID = 'oto-eksper-ai-shadow-host';
-  const PANEL_WIDTH_PX = 480;
+  const DOCK_STYLE_ID = 'oto-eksper-ai-dock-style';
+  const DEFAULT_PANEL_WIDTH_PX = 470;
   let shadowRoot = null;
   let lastAnalyzedUrl = '';
   let lastHarvestedUrl = '';
@@ -16,6 +17,10 @@
   const state = {
     open: true,
     panelSide: 'right',
+    panelMode: 'docked', // 'docked' | 'floating'
+    floatPos: null,      // { x, y }
+    floatSize: null,     // { w, h }
+    customPanelWidth: null,
     theme: 'dark',
     lang: window.OtoEksperI18n.detectBrowserLang(),
     activeTab: 'overview',
@@ -41,22 +46,105 @@
     savedCompare: false
   };
 
-  function applyPageDockOffset() {
-    if (!document.body) return;
-    const shouldPush = state.open && state.listing && window.innerWidth >= 1220;
-    document.body.style.transition = 'margin-right 0.24s ease, margin-left 0.24s ease';
-    if (shouldPush) {
-      if (state.panelSide === 'left') {
-        document.body.style.marginLeft = `${PANEL_WIDTH_PX}px`;
-        document.body.style.marginRight = '';
-      } else {
-        document.body.style.marginRight = `${PANEL_WIDTH_PX}px`;
-        document.body.style.marginLeft = '';
+  function ensureDockStyle() {
+    if (document.getElementById(DOCK_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = DOCK_STYLE_ID;
+    style.textContent = `
+      html.oe-dock-right,
+      html.oe-dock-left {
+        min-width: 0 !important;
       }
-    } else {
-      document.body.style.marginRight = '';
-      document.body.style.marginLeft = '';
+      html.oe-dock-right body {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-right: var(--oe-dock-w, 470px) !important;
+        padding-left: 0 !important;
+        transition: padding-right 0.22s ease, padding-left 0.22s ease;
+      }
+      html.oe-dock-left body {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: var(--oe-dock-w, 470px) !important;
+        padding-right: 0 !important;
+        transition: padding-right 0.22s ease, padding-left 0.22s ease;
+      }
+      html.oe-dock-resizing body {
+        transition: none !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function computePanelWidth() {
+    const vw = window.innerWidth || 1920;
+    if (state.customPanelWidth) {
+      return Math.max(350, Math.min(Math.min(600, vw - 360), Math.round(state.customPanelWidth)));
     }
+    // 1080p (%100 = 1920px) ve 1440p+: 470px (1150px ilan içeriği ortada 150px boşlukla rahat sığar)
+    if (vw >= 1800) return DEFAULT_PANEL_WIDTH_PX;
+    // 1640–1799px: 440px (1150px ilan içeriği hâlâ taşmadan sığar)
+    if (vw >= 1640) return 440;
+    // 1080p %125 ölçek (1536px) ve benzeri ekranlarda ilanın 1150px gövdesini kapatmayacak şekilde uyarla
+    if (vw >= 1500) return Math.max(368, Math.min(430, vw - 1164));
+    // Daha dar masaüstü pencereleri
+    if (vw >= 1200) return 370;
+    return Math.min(420, Math.round(vw * 0.92));
+  }
+
+  function clampFloatGeometry(pos, size) {
+    const vw = window.innerWidth || 1920;
+    const vh = window.innerHeight || 1080;
+    const w = Math.max(360, Math.min(Math.min(640, vw - 24), Math.round(size?.w || 450)));
+    const h = Math.max(420, Math.min(Math.round(vh * 0.92), Math.round(size?.h || Math.min(760, vh * 0.82))));
+    const defaultX = state.panelSide === 'left' ? 28 : Math.max(16, vw - w - 28);
+    const defaultY = Math.max(18, Math.round((vh - h) / 2));
+    const x = Math.max(8, Math.min(vw - w - 8, Math.round(pos?.x ?? defaultX)));
+    const y = Math.max(8, Math.min(vh - 90, Math.round(pos?.y ?? defaultY)));
+    return { x, y, w, h };
+  }
+
+  function applyPageDockOffset() {
+    if (!document.documentElement || !document.body) return;
+    ensureDockStyle();
+    const drawer = shadowRoot?.getElementById('oe-drawer');
+    const isFloating = state.panelMode === 'floating';
+
+    if (isFloating) {
+      const geo = clampFloatGeometry(state.floatPos, state.floatSize);
+      state.floatPos = { x: geo.x, y: geo.y };
+      state.floatSize = { w: geo.w, h: geo.h };
+      if (drawer) {
+        drawer.classList.add('floating');
+        drawer.style.setProperty('--oe-fx', `${geo.x}px`);
+        drawer.style.setProperty('--oe-fy', `${geo.y}px`);
+        drawer.style.setProperty('--oe-fw', `${geo.w}px`);
+        drawer.style.setProperty('--oe-fh', `${geo.h}px`);
+        drawer.classList.toggle('compact', geo.w < 430);
+      }
+      document.documentElement.classList.remove('oe-dock-right', 'oe-dock-left');
+      return;
+    }
+
+    const widthPx = computePanelWidth();
+    if (drawer) {
+      drawer.classList.remove('floating');
+      drawer.style.setProperty('--oe-drawer-w', `${widthPx}px`);
+      drawer.classList.toggle('compact', widthPx < 430);
+    }
+
+    const shouldPush = state.open && state.listing && window.innerWidth >= 1200;
+    document.documentElement.style.setProperty('--oe-dock-w', `${widthPx}px`);
+    document.documentElement.classList.toggle('oe-dock-right', Boolean(shouldPush && state.panelSide !== 'left'));
+    document.documentElement.classList.toggle('oe-dock-left', Boolean(shouldPush && state.panelSide === 'left'));
   }
 
   window.addEventListener('resize', applyPageDockOffset);
@@ -92,6 +180,7 @@
       const container = document.createElement('div');
       container.id = 'oe-root';
       container.innerHTML = `
+        <div class="oe-snap-hint" id="oe-snap-hint"></div>
         <button class="oe-fab" id="oe-fab" type="button"></button>
         <aside class="oe-drawer" id="oe-drawer"></aside>
       `;
@@ -103,10 +192,12 @@
   function removeHost() {
     const host = document.getElementById(HOST_ID);
     if (host) host.remove();
+    const dockStyle = document.getElementById(DOCK_STYLE_ID);
+    if (dockStyle) dockStyle.remove();
     shadowRoot = null;
-    if (document.body) {
-      document.body.style.marginRight = '';
-      document.body.style.marginLeft = '';
+    if (document.documentElement) {
+      document.documentElement.classList.remove('oe-dock-right', 'oe-dock-left', 'oe-dock-resizing');
+      document.documentElement.style.removeProperty('--oe-dock-w');
     }
   }
 
@@ -245,6 +336,180 @@
     applyPageDockOffset();
 
     // Olay dinleyicilerini bağla
+    const snapHint = root.getElementById('oe-snap-hint');
+
+    // 1) Sabit Mod Kenar Genişliği Sürükleme
+    const resizeHandle = root.getElementById('oe-resize-handle');
+    if (resizeHandle) {
+      resizeHandle.onmousedown = (e) => {
+        e.preventDefault();
+        drawer.classList.add('resizing');
+        document.documentElement.classList.add('oe-dock-resizing');
+        const onMove = (ev) => {
+          const vw = window.innerWidth || 1920;
+          const rawW = state.panelSide === 'left' ? ev.clientX : (vw - ev.clientX);
+          state.customPanelWidth = Math.max(350, Math.min(Math.min(600, vw - 360), Math.round(rawW)));
+          applyPageDockOffset();
+        };
+        const onUp = () => {
+          drawer.classList.remove('resizing');
+          document.documentElement.classList.remove('oe-dock-resizing');
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      };
+    }
+
+    // 2) Yüzen Mod Sağ-Alt Köşe Boyutlandırma
+    const floatResize = root.getElementById('oe-float-resize');
+    if (floatResize) {
+      floatResize.onmousedown = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const rect = drawer.getBoundingClientRect();
+        const startW = rect.width;
+        const startH = rect.height;
+        drawer.classList.add('resizing');
+
+        const onMove = (ev) => {
+          const geo = clampFloatGeometry(state.floatPos, {
+            w: startW + (ev.clientX - startX),
+            h: startH + (ev.clientY - startY)
+          });
+          state.floatSize = { w: geo.w, h: geo.h };
+          applyPageDockOffset();
+        };
+        const onUp = () => {
+          drawer.classList.remove('resizing');
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          sendRuntimeMessage({
+            type: 'SAVE_SETTINGS',
+            settings: { floatSize: state.floatSize }
+          });
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      };
+    }
+
+    // 3) Başlıktan Tutup Taşıma (Sabitken çekince yüzen moda kopar; kenara yaklaştırınca yapışır)
+    const dragHeader = root.getElementById('oe-drag-header');
+    if (dragHeader) {
+      dragHeader.onmousedown = (e) => {
+        if (e.button !== 0) return;
+        if (e.target?.closest?.('.oe-header-actions, button, a, input, select')) return;
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startRect = drawer.getBoundingClientRect();
+        let didDrag = false;
+        let offsetX = startX - startRect.left;
+        let offsetY = startY - startRect.top;
+        let snapSide = null;
+
+        const onMove = (ev) => {
+          const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (!didDrag) {
+            const threshold = state.panelMode === 'docked' ? 18 : 6;
+            if (dist < threshold) return;
+            didDrag = true;
+            if (state.panelMode !== 'floating') {
+              // Kenardan kopar ve imleç altına akıcı yerleştir
+              const vw = window.innerWidth || 1920;
+              const vh = window.innerHeight || 1080;
+              const w = Math.min(460, Math.max(380, Math.round(startRect.width)));
+              const h = Math.min(760, Math.round(vh * 0.82));
+              offsetX = Math.min(w - 60, Math.max(40, offsetX));
+              offsetY = Math.min(48, Math.max(12, offsetY));
+              state.panelMode = 'floating';
+              state.floatSize = { w, h };
+              state.floatPos = {
+                x: Math.max(8, Math.min(vw - w - 8, Math.round(ev.clientX - offsetX))),
+                y: Math.max(8, Math.min(vh - 90, Math.round(ev.clientY - offsetY)))
+              };
+            }
+            drawer.classList.add('resizing');
+          }
+
+          const vw = window.innerWidth || 1920;
+          const vh = window.innerHeight || 1080;
+          const w = state.floatSize?.w || 450;
+          const x = Math.max(8, Math.min(vw - w - 8, Math.round(ev.clientX - offsetX)));
+          const y = Math.max(8, Math.min(vh - 90, Math.round(ev.clientY - offsetY)));
+          state.floatPos = { x, y };
+          applyPageDockOffset();
+
+          // Ekran kenarına yaklaşınca sabitleme önizlemesi göster
+          if (ev.clientX <= 22) {
+            snapSide = 'left';
+          } else if (ev.clientX >= vw - 22) {
+            snapSide = 'right';
+          } else {
+            snapSide = null;
+          }
+          if (snapHint) {
+            snapHint.className = `oe-snap-hint${snapSide ? ' ' + snapSide : ''}`;
+          }
+        };
+
+        const onUp = async () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          drawer.classList.remove('resizing');
+          if (snapHint) snapHint.className = 'oe-snap-hint';
+          if (!didDrag) return;
+
+          if (snapSide) {
+            state.panelMode = 'docked';
+            state.panelSide = snapSide;
+            renderUI();
+            await sendRuntimeMessage({
+              type: 'SAVE_SETTINGS',
+              settings: { panelMode: 'docked', panelSide: snapSide }
+            });
+          } else {
+            renderUI();
+            await sendRuntimeMessage({
+              type: 'SAVE_SETTINGS',
+              settings: { panelMode: 'floating', floatPos: state.floatPos, floatSize: state.floatSize }
+            });
+          }
+        };
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      };
+    }
+
+    // 4) Sabit ↔ Yüzen Mod Tek Tık Geçiş Butonu
+    const floatToggleBtn = root.getElementById('oe-float-toggle-btn');
+    if (floatToggleBtn) {
+      floatToggleBtn.onclick = async () => {
+        if (state.panelMode === 'floating') {
+          state.panelMode = 'docked';
+        } else {
+          state.panelMode = 'floating';
+          const geo = clampFloatGeometry(state.floatPos, state.floatSize);
+          state.floatPos = { x: geo.x, y: geo.y };
+          state.floatSize = { w: geo.w, h: geo.h };
+        }
+        renderUI();
+        await sendRuntimeMessage({
+          type: 'SAVE_SETTINGS',
+          settings: {
+            panelMode: state.panelMode,
+            floatPos: state.floatPos,
+            floatSize: state.floatSize
+          }
+        });
+      };
+    }
+
     const closeBtn = root.getElementById('oe-close-btn');
     if (closeBtn) {
       closeBtn.onclick = () => {
@@ -686,6 +951,9 @@
       state.financeState.downPaymentTL = Math.round((listing.priceTL || 0) * 0.5);
       state.hasApiKey = Boolean(resp.settings?.hasApiKey);
       state.panelSide = resp.settings?.panelSide || 'right';
+      state.panelMode = resp.settings?.panelMode === 'floating' ? 'floating' : 'docked';
+      state.floatPos = resp.settings?.floatPos || null;
+      state.floatSize = resp.settings?.floatSize || null;
       state.theme = resp.settings?.theme || 'dark';
       state.lang = resp.settings?.resolvedLang || window.OtoEksperI18n.resolveLang(resp.settings?.language);
       if (!force) {

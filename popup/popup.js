@@ -33,7 +33,7 @@ function applyPopupLanguage(langPref) {
   setTxt('lbl-set-autoopen', t.chkAutoOpen);
   setTxt('lbl-set-autoupdate', t.updAutoCheck);
   setTxt('btn-save-settings', t.popSaveBtn);
-  setTxt('btn-check-updates', `${t.updCheckBtn} (v2.0.0)`);
+  setTxt('btn-check-updates', `${t.updCheckBtn} (v2.1.0)`);
   setTxt('btn-open-onboarding', t.popOpenOnbBtn);
   setTxt('pop-update-dl', t.updDownloadZip);
   setTxt('pop-bug-link', t.footerBug);
